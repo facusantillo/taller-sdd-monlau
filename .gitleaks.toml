@@ -1,0 +1,17 @@
+# gitleaks configuration: the default rules, plus the minimum exceptions.
+# Every exception needs a reason. An allowlist that grows without one is a
+# hole, not a configuration.
+
+title = "taller-sdd-monlau"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Files that are allowed to contain secret-like strings"
+paths = [
+  # Example environment file: keys only, never real values.
+  '''(^|/)\.env\.example$''',
+  # Hook tests use fake values on purpose to check the guardrails.
+  '''^scripts/hooks/hooks\.test\.mjs$''',
+]

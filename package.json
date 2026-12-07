@@ -1,0 +1,19 @@
+{
+  "name": "taller-sdd-monlau",
+  "private": true,
+  "description": "Expense Tracker built with Spec-Driven Development: the repository harness is part of the deliverable.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare": "lefthook install",
+    "test:harness": "node --test \"scripts/**/*.test.mjs\"",
+    "check:skills": "node scripts/check_skills_sync.mjs",
+    "check:specs": "openspec validate --all --no-interactive",
+    "check": "npm run test:harness && npm run check:skills && npm run check:specs"
+  },
+  "devDependencies": {
+    "lefthook": "^2.3.1"
+  }
+}

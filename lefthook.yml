@@ -1,0 +1,21 @@
+# Local feedback before every commit (fast checks over what is being committed).
+# The same checks run again in CI, because local hooks can be skipped.
+# Installed by `npm install` (the "prepare" script runs `lefthook install`).
+
+pre-commit:
+  parallel: true
+  commands:
+    secrets:
+      # Needs the gitleaks binary: https://github.com/gitleaks/gitleaks#installing
+      run: gitleaks git --pre-commit --staged --redact --no-banner --config .gitleaks.toml
+    harness-tests:
+      glob:
+        - "scripts/*.mjs"
+        - "scripts/**/*.mjs"
+      run: npm run --silent test:harness
+    skills-sync:
+      glob: "{.agents,.claude}/skills/**"
+      run: npm run --silent check:skills
+    specs:
+      glob: "openspec/**"
+      run: npm run --silent check:specs
