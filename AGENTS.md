@@ -1,44 +1,49 @@
 # AGENTS.md
 
-Instrucciones para cualquier agente de IA que trabaje en este repositorio. Es la **única fuente de instrucciones**; los demás archivos de instrucciones solo apuntan aquí. Mantenlo corto: se carga en cada petición.
+Instructions for any AI agent working in this repository. This is the **single source of instructions**; every other instruction file only points here. Keep it short: it is loaded on every request.
 
-## Qué es este repo
+## What this repo is
 
-Expense Tracker, una app para gestionar gastos menores de equipo, construida con Spec-Driven Development. El contexto del proyecto, el stack y las reglas de arquitectura están en `openspec/config.yaml`. No los repitas aquí.
+Expense Tracker, an app for managing small team expenses, built with Spec-Driven Development. Project context, tech stack and architecture rules live in `openspec/config.yaml`. Do not repeat them here.
 
-## Cómo se trabaja
+## Language
 
-1. **Antes de escribir código hay tres niveles de refinamiento**, por iniciativa, en `docs/initiatives/<iniciativa>/`:
-   - `00-brief.md`: el problema (entrada de la entrevista).
-   - `01-prd.md` (`/create-prd`): el problema y sus decisiones D-XX.
-   - `02-solution.md` (`/create-solution`): la solución con trazabilidad D-XX ↔ RF-XX.
-   - `03-slices.md` (`/create-slices`): los vertical slices; cada uno es un issue.
-2. **Cada slice se completa con uno o más changes de OpenSpec:** explore → propose → apply → verify → `VALIDATION.md` firmado → archive → PR.
-3. **Test-first:** RED → GREEN → REFACTOR, en slices verticales.
+- Instructions for agents (this file, skills, `config.yaml` rules, hooks, scripts) are in English.
+- Everything people read is written in **Spanish (Spain, neutral)**: PRDs, solution docs, slices, OpenSpec artifacts, `VALIDATION.md`, docs, commit messages. Code, identifiers, commands and paths stay in English.
 
-## Reglas que no se rompen
+## How we work
 
-- No hay código de producción sin un change activo de OpenSpec.
-- **Nunca firmes `VALIDATION.md` ni marques la tarea `[MANUAL]` de validación.** Esa firma es de una persona.
-- No modifiques changes archivados (`openspec/changes/archive/`). Una corrección es un change nuevo.
-- Si la spec o el diseño tienen un hueco o una contradicción, para y pregunta. No lo resuelvas por tu cuenta.
-- Nunca debilites un test, un check o el gate para que pase.
-- Ningún secreto en el repo. No leas ni escribas `.env`.
-- No añadas dependencias sin justificarlas en el `design.md` del change.
-- No hagas `git push` ni operaciones destructivas de git sin que te lo pidan.
+1. **Three levels of refinement come before any code**, per initiative, in `docs/initiatives/<initiative>/`:
+   - `00-brief.md`: the problem, written by a person (input to the interview).
+   - `01-prd.md` (`/create-prd`): the problem and its D-XX decisions.
+   - `02-solution.md` (`/create-solution`): the solution, tracing D-XX to RF-XX.
+   - `03-slices.md` (`/create-slices`): the vertical slices; each one is an issue.
+2. **Each slice is delivered through one or more OpenSpec changes:** explore → propose → apply → verify → signed `VALIDATION.md` → archive → PR.
+3. **Test-first:** RED → GREEN → REFACTOR, in vertical slices.
 
-## Comandos
+## Rules you never break
 
-Todavía no hay código. Esta sección se completa en el slice de bootstrap; no inventes comandos que aún no existen.
+- No production code without an active OpenSpec change.
+- **Never sign `VALIDATION.md` and never tick the `[MANUAL]` validation task.** That signature belongs to a person.
+- Never modify archived changes (`openspec/changes/archive/`). A correction is a new change.
+- If the spec or the design has a gap or a contradiction, stop and ask. Do not resolve it yourself.
+- Never weaken a test, a check or the gate to make it pass.
+- No secrets in the repo. Do not read or write `.env`.
+- Do not add a dependency unless the change's `design.md` justifies it.
+- No `git push` or destructive git operations unless asked.
 
-- Estado de los changes: `openspec list`, `openspec status --change <name>`, `openspec show <name>`.
-- Validar artefactos: `openspec validate --all`.
+## Commands
 
-## Dónde mirar
+There is no code yet. This section is completed in the bootstrap slice; do not invent commands that do not exist yet.
 
-| Para | Mira |
+- Change status: `openspec list`, `openspec status --change <name>`, `openspec show <name>`.
+- Validate artifacts: `openspec validate --all`.
+
+## Where to look
+
+| For | Look at |
 |---|---|
-| Contexto, stack, reglas por artefacto | `openspec/config.yaml` |
-| Decisiones de arquitectura | `docs/decisions/` |
-| Fallos ya vistos y cómo se previenen | `docs/failures/` |
-| Specs vigentes del sistema | `openspec/specs/` |
+| Context, stack, per-artifact rules | `openspec/config.yaml` |
+| Architecture decisions | `docs/decisions/` |
+| Known failures and their prevention | `docs/failures/` |
+| Current system specs | `openspec/specs/` |
