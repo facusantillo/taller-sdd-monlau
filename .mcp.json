@@ -1,5 +1,14 @@
 {
   "mcpServers": {
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${GITHUB_MCP_PAT}",
+        "X-MCP-Toolsets": "issues,pull_requests",
+        "X-MCP-Lockdown": "true"
+      }
+    },
     "codegraph": {
       "type": "stdio",
       "command": "node",
