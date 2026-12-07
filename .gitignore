@@ -1,0 +1,22 @@
+# Dependencias y builds
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Entorno local: nunca al repositorio
+.env
+.env.*
+!.env.example
+
+# Índice local del context graph
+.codegraph/
+
+# Configuración local de herramientas
+.claude/settings.local.json
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+*.log

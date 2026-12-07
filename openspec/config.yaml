@@ -1,0 +1,111 @@
+schema: spec-driven
+
+context: |
+  Language: es
+  All artifacts must be written in es.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Code, identifiers, commands and paths stay in English.
+
+  PROYECTO
+  Expense Tracker: aplicación web para que equipos pequeños (5-30 personas)
+  registren, aprueben y reporten gastos menores. Repositorio de ejemplo de un
+  taller de Spec-Driven Development: el producto se construye slice a slice y
+  el harness del repositorio es parte del entregable.
+
+  FUENTES DE VERDAD
+  - El problema y sus decisiones: docs/initiatives/<iniciativa>/01-prd.md (D-XX).
+  - La solución y su trazabilidad: docs/initiatives/<iniciativa>/02-solution.md (RF-XX).
+  - Lo que se entrega: docs/initiatives/<iniciativa>/03-slices.md (un slice = un issue).
+  - Decisiones de arquitectura: docs/decisions/ (ADR).
+  - Fallos ya vistos y su prevención: docs/failures/.
+  Si un artefacto contradice estas fuentes, gana la fuente; si la fuente no
+  responde una duda, se pregunta a la persona, no se inventa.
+
+  VOCABULARIO DE DOMINIO
+  [POR COMPLETAR al aprobar 01-prd.md de la iniciativa expense-tracker-mvp.]
+  Hasta entonces, no se crean changes de código de producción.
+
+  STACK
+  - Node.js 24 LTS, TypeScript en modo strict, ESM.
+  - Backend: Express, Zod para validar la entrada, Prisma sobre PostgreSQL 16.
+  - Frontend: React 19 + Vite, react-hook-form con el resolver de Zod.
+  - Tests: Vitest en backend y frontend.
+  - Entorno local: docker-compose levanta solo la base de datos.
+  - CI: GitHub Actions.
+
+  REGLAS DE ARQUITECTURA
+  - Backend por capas: src/domain, src/application, src/infrastructure, src/api.
+  - src/domain no importa nada de las otras capas ni de Express o Prisma.
+  - src/application solo llega a la persistencia a través de interfaces
+    (puertos) definidas en src/domain.
+  - Los handlers de src/api nunca usan Prisma directamente: llaman a servicios
+    de src/application.
+  - API REST bajo /api/v1. POST para transiciones de estado (/approve,
+    /reject); PUT para modificar un recurso.
+  - Sin CQRS, MediatR, event sourcing ni bus de mensajes.
+  - Las migraciones de Prisma se generan con prisma migrate; nunca se editan a mano.
+  - Ningún secreto en el repositorio: la configuración llega por variables de
+    entorno (.env local, ignorado por git).
+  - Una dependencia nueva solo entra si su design.md la justifica.
+
+  METODOLOGÍA
+  Refinamiento en tres niveles (PRD → solution → slices) antes del código.
+  Cada slice se completa con uno o más changes de OpenSpec, test-first
+  (RED → GREEN → REFACTOR). Archivar exige un VALIDATION.md firmado por la
+  persona responsable del change. El agente nunca firma ni marca la validación.
+
+  FUERA DE ALCANCE
+  [POR COMPLETAR al aprobar 01-prd.md: se copian aquí sus no-objetivos.]
+
+githubCopilot:
+  cloudAgent: false
+
+rules:
+  proposal:
+    - Indica qué slice de 03-slices.md avanza este change (id del slice y número
+      de issue).
+    - Explica el problema para la persona usuaria, no la solución técnica.
+    - Incluye una sección "Fuera de alcance".
+    - Lista cada endpoint de /api/v1 que se añade o cambia.
+  design:
+    - Registra cada decisión como D-XX con su motivo, las alternativas
+      descartadas y sus riesgos.
+    - Incluye al menos un diagrama Mermaid (secuencia, flujo o estados).
+    - Nombra las costuras de prueba (servicio de dominio, servicio de
+      aplicación, endpoint) y cómo se observa cada comportamiento.
+    - Justifica cada dependencia nueva (para qué, alternativas, mantenimiento y
+      licencia) y comprueba que el paquete existe con ese nombre exacto.
+    - Indica cualquier cambio de esquema de Prisma y la migración que requiere.
+  specs:
+    - Usa escenarios WHEN/THEN.
+    - Mínimo 2 escenarios por requisito - camino feliz más un caso límite o
+      inválido.
+    - Describe comportamiento observable, nunca la implementación.
+    - Usa los términos del VOCABULARIO DE DOMINIO; no inventes sinónimos.
+  tasks:
+    - Ordena por slices verticales - RED, después GREEN, después REFACTOR.
+    - Cada comportamiento tiene su tarea de test ANTES de su tarea de
+      implementación.
+    - Ninguna tarea supera las 2 horas; si una crece, se parte.
+    - Marca con [MANUAL] las tareas que necesitan el entorno levantado o una
+      persona.
+    - Sigue los patrones que ya existen en el repositorio; no añadas una segunda
+      forma de hacer lo mismo.
+    - Tests deterministas - sin depender del reloj real ni de la red en los
+      unitarios.
+    - La última tarea es "- [ ] [MANUAL] Validación registrada en VALIDATION.md
+      y firmada por la persona responsable"; el agente nunca la marca.
+
+operations:
+  apply:
+    guidance:
+      - Marca cada casilla de tasks.md en cuanto termines la tarea, no al final.
+      - Si encuentras un hueco o una contradicción en la spec o el diseño, para
+        y pregunta; no lo resuelvas por tu cuenta.
+      - Un test en rojo se arregla en la implementación, nunca debilitando el
+        test.
+  archive:
+    guidance:
+      - No archives si VALIDATION.md no está firmado por una persona.
+      - Después de archivar, comprueba que las specs se sincronizaron en
+        openspec/specs/.
