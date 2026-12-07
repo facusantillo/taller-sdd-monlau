@@ -67,6 +67,19 @@ npx --no skills add mattpocock/skills --skill grill-me grilling -g
 
 Elige tus agentes cuando lo pregunte (GitHub Copilot, Claude Code, OpenCode) y reinicia el editor. Se invoca con `/grill-me`.
 
+### MCP de GitHub
+
+Los slices se convierten en issues a través del MCP de GitHub, limitado a issues y pull requests.
+
+- **GitHub Copilot** (`.vscode/mcp.json`): se conecta por OAuth. VS Code abre el navegador la primera vez; no hay token.
+- **Claude Code** (`.mcp.json`): usa un token que se lee de la variable de entorno `GITHUB_MCP_PAT`. Nunca se escribe en un archivo.
+  1. Crea un token *fine-grained* en GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens:
+     - **Repository access:** solo este repositorio.
+     - **Permissions:** Issues y Pull requests en *Read and write*. Metadata queda en *Read-only* automáticamente.
+     - **Expiration:** la más corta que te sirva.
+  2. Guárdalo como variable de entorno de tu usuario: en Windows, "Editar las variables de entorno de esta cuenta" → Nueva → `GITHUB_MCP_PAT`. No lo pegues en la terminal, para que no quede en el historial.
+  3. Reinicia VS Code. Claude Code te pedirá aprobar los servidores de `.mcp.json` la primera vez.
+
 Las instrucciones para levantar la app se añadirán cuando exista el primer slice.
 
 ## Cómo adaptarlo a tu proyecto

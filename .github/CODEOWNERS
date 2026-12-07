@@ -15,6 +15,7 @@
 
 # Agent instructions and skills.
 /AGENTS.md                      @facusantillo
+/CLAUDE.md                      @facusantillo
 /.github/copilot-instructions.md @facusantillo
 /.agents/                       @facusantillo
 /.claude/                       @facusantillo
