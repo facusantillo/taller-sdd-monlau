@@ -47,7 +47,7 @@ jobs:
       # codegraph: CI does not run either of them.
       - run: npm ci --ignore-scripts --omit=optional
 
-      - name: Harness tests, skills in sync, pinned dependencies, OpenSpec validation
+      - name: Harness tests, skills in sync, pinned dependencies, failures with prevention, OpenSpec validation
         run: npm run check
 
       - name: Known vulnerabilities in dependencies

@@ -24,3 +24,6 @@ pre-commit:
         - "package.json"
         - "package-lock.json"
       run: npm run --silent check:deps
+    failures:
+      glob: "docs/failures/**"
+      run: npm run --silent check:failures

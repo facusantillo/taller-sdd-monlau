@@ -36,7 +36,7 @@ Expense Tracker, an app for managing small team expenses, built with Spec-Driven
 
 There is no product code yet. Product commands are added in the bootstrap slice; do not invent commands that do not exist yet.
 
-- `npm run check`: harness tests, skills in sync, pinned dependencies, OpenSpec validation (the same checks CI runs).
+- `npm run check`: harness tests, skills in sync, pinned dependencies, failures with prevention, OpenSpec validation (the same checks CI runs).
 - Change status: `openspec list`, `openspec status --change <name>`, `openspec show <name>`.
 - Validate artifacts: `openspec validate --all`.
 - Code index: `npm run graph:init` builds it once; `npm run graph -- explore "<question>"` queries it. When the `codegraph_explore` MCP tool is available, use it for structural questions (how X works, who calls Y, what breaks if Z changes) before grepping or reading files. Never run codegraph through `npx` or a global install.
@@ -46,8 +46,8 @@ There is no product code yet. Product commands are added in the bootstrap slice;
 | For | Look at |
 |---|---|
 | Context, stack, per-artifact rules | `openspec/config.yaml` |
-| Architecture decisions | `docs/decisions/` |
-| Known failures and their prevention | `docs/failures/` |
+| Architecture decisions | `docs/decisions/` (template: `docs/templates/ADR.md`) |
+| Known failures and their prevention | `docs/failures/` (template: `docs/templates/FAILURE.md`) |
 | Current system specs | `openspec/specs/` |
 | Validation template | `docs/templates/VALIDATION.md` |
 | What the PR gate enforces | `scripts/sdd_gate.mjs` |
