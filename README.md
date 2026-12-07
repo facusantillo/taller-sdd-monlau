@@ -56,14 +56,25 @@ npm ci          # instala dependencias y activa los hooks de git
 npm run check   # los mismos checks que el CI
 ```
 
+### grill-me
+
+La entrevista que convierte el `00-brief.md` en las respuestas de `/create-prd` usa **grill-me**, de [mattpocock/skills](https://github.com/mattpocock/skills). No se copia al repositorio: cada persona la instala en su perfil, junto con `grilling`, a la que delega. El CLI `skills` ya viene fijado con el proyecto, así que no hace falta descargar nada más:
+
+```powershell
+$env:DO_NOT_TRACK = "1"   # sin telemetría del CLI (en bash: export DO_NOT_TRACK=1)
+npx --no skills add mattpocock/skills --skill grill-me grilling -g
+```
+
+Elige tus agentes cuando lo pregunte (GitHub Copilot, Claude Code, OpenCode) y reinicia el editor. Se invoca con `/grill-me`.
+
 Las instrucciones para levantar la app se añadirán cuando exista el primer slice.
 
 ## Cómo adaptarlo a tu proyecto
 
-El tag `harness-v1.0.0` marca el harness completo, antes de la primera línea de producto. Puedes partir de ahí:
+El tag `harness-v1.0.1` marca el harness completo, antes de la primera línea de producto. Puedes partir de ahí:
 
 ```bash
-git clone --branch harness-v1.0.0 https://github.com/facusantillo/taller-sdd-monlau.git mi-proyecto
+git clone --branch harness-v1.0.1 https://github.com/facusantillo/taller-sdd-monlau.git mi-proyecto
 cd mi-proyecto
 git switch -c main
 git remote remove origin
