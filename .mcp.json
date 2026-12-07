@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "codegraph": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "scripts/codegraph.mjs",
+        "serve",
+        "--mcp",
+        "--no-telemetry"
+      ],
+      "alwaysLoad": true
+    }
+  }
+}

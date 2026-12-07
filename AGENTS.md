@@ -39,6 +39,7 @@ There is no product code yet. Product commands are added in the bootstrap slice;
 - `npm run check`: harness tests, skills in sync, pinned dependencies, OpenSpec validation (the same checks CI runs).
 - Change status: `openspec list`, `openspec status --change <name>`, `openspec show <name>`.
 - Validate artifacts: `openspec validate --all`.
+- Code index: `npm run graph:init` builds it once; `npm run graph -- explore "<question>"` queries it. When the `codegraph_explore` MCP tool is available, use it for structural questions (how X works, who calls Y, what breaks if Z changes) before grepping or reading files. Never run codegraph through `npx` or a global install.
 
 ## Where to look
 

@@ -26,5 +26,18 @@
     { "action": "shell", "resource": "git commit *--no-verify*", "effect": "deny" },
     { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
     { "action": "shell", "resource": "rm -fr *", "effect": "deny" }
-  ]
+  ],
+
+  // codegraph: local code index, the version pinned in package.json, with
+  // telemetry, update check and download fallback off (scripts/codegraph.mjs).
+  "mcp": {
+    "servers": {
+      "codegraph": {
+        "type": "local",
+        "command": ["node", "scripts/codegraph.mjs", "serve", "--mcp", "--no-telemetry"],
+        "disabled": false,
+        "codemode": false
+      }
+    }
+  }
 }

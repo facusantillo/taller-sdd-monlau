@@ -9,6 +9,12 @@
 // written by people without push access, which reduces prompt injection from
 // strangers once the repository is public. GitHub describes it as a best-effort
 // filter, not a security boundary: the hooks and the gate still apply.
+//
+// codegraph: a local index of the code (symbols, calls, blast radius) so the
+// agent reads less and guesses less. It runs the version pinned in
+// package.json through scripts/codegraph.mjs, which turns off telemetry, the
+// update check and the download fallback. Build the index with
+// `npm run graph:init`.
 {
   "servers": {
     "github": {
@@ -18,6 +24,12 @@
         "X-MCP-Toolsets": "issues,pull_requests",
         "X-MCP-Lockdown": "true"
       }
+    },
+    "codegraph": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${workspaceFolder}/scripts/codegraph.mjs", "serve", "--mcp", "--no-telemetry"],
+      "cwd": "${workspaceFolder}"
     }
   }
 }

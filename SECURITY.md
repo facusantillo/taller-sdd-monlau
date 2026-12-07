@@ -22,6 +22,7 @@ Las instrucciones a un agente son probabilísticas: `AGENTS.md` *pide*; los cont
 | Una action de CI cambia de contenido bajo el mismo tag | Actions fijadas por SHA de commit | `.github/workflows/ci.yml` |
 | El token de CI se usa para algo más que leer | `permissions: contents: read`, sin credenciales persistidas | `.github/workflows/ci.yml` |
 | Un agente con más permisos sobre GitHub de los necesarios, o un token guardado en un archivo | MCP remoto con OAuth (sin token), solo los toolsets de issues y PRs, lockdown | `.vscode/mcp.json` |
+| Una herramienta del agente envía datos fuera o se actualiza sola | codegraph fijado por versión, sin telemetría, sin comprobación de actualizaciones y sin descarga de reserva; nunca vía `npx` | `scripts/codegraph.mjs` |
 | Alguien relaja un guardarraíl en una PR cualquiera | Revisión obligatoria del responsable sobre el harness | `.github/CODEOWNERS` |
 
 ## Lo que depende de la configuración en GitHub

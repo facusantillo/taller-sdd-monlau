@@ -12,9 +12,12 @@
     "check:skills": "node scripts/check_skills_sync.mjs",
     "check:specs": "openspec validate --all --no-interactive",
     "check": "npm run test:harness && npm run check:skills && npm run check:deps && npm run check:specs",
-    "check:deps": "node scripts/check_pinned_deps.mjs"
+    "check:deps": "node scripts/check_pinned_deps.mjs",
+    "graph:init": "node scripts/codegraph.mjs init --yes",
+    "graph": "node scripts/codegraph.mjs"
   },
   "devDependencies": {
+    "@colbymchenry/codegraph": "1.6.7",
     "@fission-ai/openspec": "2.3.0",
     "lefthook": "2.3.1"
   },

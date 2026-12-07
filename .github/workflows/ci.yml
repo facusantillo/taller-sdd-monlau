@@ -43,7 +43,9 @@ jobs:
           node-version: 24
           cache: npm
 
-      - run: npm ci --ignore-scripts
+      # --omit=optional skips the per-platform binaries of lefthook and
+      # codegraph: CI does not run either of them.
+      - run: npm ci --ignore-scripts --omit=optional
 
       - name: Harness tests, skills in sync, pinned dependencies, OpenSpec validation
         run: npm run check
