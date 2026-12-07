@@ -11,9 +11,14 @@
     "test:harness": "node --test \"scripts/**/*.test.mjs\"",
     "check:skills": "node scripts/check_skills_sync.mjs",
     "check:specs": "openspec validate --all --no-interactive",
-    "check": "npm run test:harness && npm run check:skills && npm run check:specs"
+    "check": "npm run test:harness && npm run check:skills && npm run check:deps && npm run check:specs",
+    "check:deps": "node scripts/check_pinned_deps.mjs"
   },
   "devDependencies": {
-    "lefthook": "^2.3.1"
+    "@fission-ai/openspec": "2.3.0",
+    "lefthook": "2.3.1"
+  },
+  "overrides": {
+    "tar": "8.1.4"
   }
 }

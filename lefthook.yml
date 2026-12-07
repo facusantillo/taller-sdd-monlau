@@ -19,3 +19,8 @@ pre-commit:
     specs:
       glob: "openspec/**"
       run: npm run --silent check:specs
+    pinned-deps:
+      glob:
+        - "package.json"
+        - "package-lock.json"
+      run: npm run --silent check:deps

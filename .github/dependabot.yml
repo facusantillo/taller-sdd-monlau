@@ -1,0 +1,18 @@
+# Actions are pinned by SHA and npm versions are locked: without updates they
+# age. Dependabot opens the update PRs; a person reviews and merges them, and
+# the PRs go through the same CI.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

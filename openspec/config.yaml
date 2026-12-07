@@ -47,6 +47,8 @@ context: |
   - No secret is committed: configuration comes from environment variables
     (a local .env, ignored by git).
   - A new dependency only enters if its change's design.md justifies it.
+  - Every dependency is pinned to an exact version ("1.2.3", never "^1.2.3"
+    or "~1.2.3") and package-lock.json is committed. npm run check:deps enforces it.
 
   METHODOLOGY
   Three levels of refinement (PRD -> solution -> slices) before any code.
@@ -70,7 +72,7 @@ rules:
     - Record every decision as D-XX with its rationale, the alternatives rejected and its risks.
     - Include at least one Mermaid diagram (sequence, flow or state).
     - Name the test seams (domain service, application service, endpoint) and how each behaviour is observed.
-    - Justify every new dependency (purpose, alternatives, maintenance, license) and check that the package exists under that exact name.
+    - Justify every new dependency (purpose, alternatives, maintenance, license) and check that the package exists under that exact name. Give the exact version to install.
     - State any Prisma schema change and the migration it requires.
   specs:
     - Use WHEN/THEN scenarios.

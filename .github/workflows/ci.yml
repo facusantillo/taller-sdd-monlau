@@ -1,0 +1,89 @@
+# CI: the same checks as the local pre-commit hook, plus what only makes sense
+# on a pull request (the SDD gate and the dependency review).
+#
+# Local hooks can be skipped; CI cannot. Branch protection on main makes these
+# jobs required, so nothing merges without passing them.
+#
+# Security baseline:
+#   - Read-only GITHUB_TOKEN by default; no job asks for more.
+#   - Third-party actions pinned by commit SHA (the tag is only a comment).
+#     Dependabot proposes the updates.
+#   - npm ci --ignore-scripts: installs exactly what package-lock.json says,
+#     verified by hash, and dependencies do not run install scripts in CI.
+#   - Exact versions only (npm run check:deps): no ^ or ~ ranges.
+#   - persist-credentials: false: the token is not left in .git/config.
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  harness:
+    name: Harness checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - name: Harness tests, skills in sync, pinned dependencies, OpenSpec validation
+        run: npm run check
+
+      - name: Known vulnerabilities in dependencies
+        run: npm audit --audit-level=high
+
+  sdd-gate:
+    name: SDD gate
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: No production code without a validated, archived change
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/sdd_gate.mjs "origin/$BASE_REF"
+
+  dependency-review:
+    name: Dependency review
+    # Needs the dependency graph, free on public repositories. While the
+    # repository is private this job is skipped and npm audit covers it.
+    if: github.event_name == 'pull_request' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          deny-licenses: GPL-3.0-only, GPL-3.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later

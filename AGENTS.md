@@ -29,13 +29,14 @@ Expense Tracker, an app for managing small team expenses, built with Spec-Driven
 - If the spec or the design has a gap or a contradiction, stop and ask. Do not resolve it yourself.
 - Never weaken a test, a check or the gate to make it pass.
 - No secrets in the repo. Do not read or write `.env`.
-- Do not add a dependency unless the change's `design.md` justifies it.
+- Do not add a dependency unless the change's `design.md` justifies it, and pin it to an exact version (never `^` or `~`).
 - No `git push` or destructive git operations unless asked.
 
 ## Commands
 
-There is no code yet. This section is completed in the bootstrap slice; do not invent commands that do not exist yet.
+There is no product code yet. Product commands are added in the bootstrap slice; do not invent commands that do not exist yet.
 
+- `npm run check`: harness tests, skills in sync, pinned dependencies, OpenSpec validation (the same checks CI runs).
 - Change status: `openspec list`, `openspec status --change <name>`, `openspec show <name>`.
 - Validate artifacts: `openspec validate --all`.
 
@@ -49,3 +50,4 @@ There is no code yet. This section is completed in the bootstrap slice; do not i
 | Current system specs | `openspec/specs/` |
 | Validation template | `docs/templates/VALIDATION.md` |
 | What the PR gate enforces | `scripts/sdd_gate.mjs` |
+| What CI runs | `.github/workflows/ci.yml` |
