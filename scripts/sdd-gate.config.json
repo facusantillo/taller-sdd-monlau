@@ -1,0 +1,5 @@
+{
+  "$comment": "Paths that count as production code for the SDD gate. Adjusted in the bootstrap slice, when the product structure exists.",
+  "productionPaths": ["backend/", "frontend/", "src/", "prisma/"],
+  "archiveDir": "openspec/changes/archive/"
+}

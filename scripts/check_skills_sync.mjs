@@ -43,7 +43,7 @@ export function compare(rootA, rootB) {
   return problems;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const problems = compare(".agents/skills", ".claude/skills");
   if (problems.length) {
     console.error("Skills out of sync between .agents/skills and .claude/skills:");

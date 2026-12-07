@@ -41,7 +41,7 @@ export function evaluate(cmd) {
   return null;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const reason = evaluate(command(toolInput(readEvent())));
   if (reason) deny(reason);
   allow();

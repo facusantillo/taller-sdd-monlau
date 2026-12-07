@@ -47,3 +47,5 @@ There is no code yet. This section is completed in the bootstrap slice; do not i
 | Architecture decisions | `docs/decisions/` |
 | Known failures and their prevention | `docs/failures/` |
 | Current system specs | `openspec/specs/` |
+| Validation template | `docs/templates/VALIDATION.md` |
+| What the PR gate enforces | `scripts/sdd_gate.mjs` |

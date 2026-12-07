@@ -84,6 +84,7 @@ rules:
     - Mark with [MANUAL] the tasks that need the running environment or a person.
     - Follow the patterns already in the repository; do not add a second way of doing the same thing.
     - Tests are deterministic - no dependence on the real clock or the network in unit tests.
+    - The second-to-last task drafts openspec/changes/<change>/VALIDATION.md from docs/templates/VALIDATION.md, filling sections 1-8 only with what was actually run; section 9 (signature) stays empty.
     - The last task is "- [ ] [MANUAL] Validación registrada en VALIDATION.md y firmada por la persona responsable"; the agent never ticks it.
 
 operations:
@@ -94,5 +95,5 @@ operations:
       - A red test is fixed in the implementation, never by weakening the test.
   archive:
     guidance:
-      - Do not archive unless VALIDATION.md is signed by a person.
+      - Do not archive unless VALIDATION.md is signed by a person (section 9 filled in and the confirmation box ticked). The SDD gate in CI rejects the PR otherwise.
       - After archiving, check that the specs were synced to openspec/specs/.
