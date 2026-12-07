@@ -1,0 +1,36 @@
+# Code owners: who must approve changes to each part of the repository.
+#
+# The harness is what keeps agents (and people) inside the method: weakening a
+# hook, a check, the gate or the agent instructions must never slip through in
+# an ordinary PR. Every harness path needs the owner's review.
+#
+# It only blocks if branch protection on main has "Require review from Code
+# Owners" enabled. GitHub does not let authors approve their own PRs, so in a
+# single-maintainer repo enable it once other people contribute.
+#
+# Later rules win over earlier ones.
+
+# Default: everything.
+*                               @facusantillo
+
+# Agent instructions and skills.
+/AGENTS.md                      @facusantillo
+/.github/copilot-instructions.md @facusantillo
+/.agents/                       @facusantillo
+/.claude/                       @facusantillo
+/opencode.jsonc                 @facusantillo
+
+# Method: OpenSpec configuration, templates and archived changes.
+/openspec/config.yaml           @facusantillo
+/openspec/changes/archive/      @facusantillo
+/docs/templates/                @facusantillo
+
+# Guardrails: hooks, checks, gate, CI and supply chain.
+/scripts/                       @facusantillo
+/lefthook.yml                   @facusantillo
+/.gitleaks.toml                 @facusantillo
+/.github/                       @facusantillo
+/.npmrc                         @facusantillo
+/package.json                   @facusantillo
+/package-lock.json              @facusantillo
+/.gitattributes                 @facusantillo

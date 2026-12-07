@@ -51,3 +51,4 @@ There is no product code yet. Product commands are added in the bootstrap slice;
 | Validation template | `docs/templates/VALIDATION.md` |
 | What the PR gate enforces | `scripts/sdd_gate.mjs` |
 | What CI runs | `.github/workflows/ci.yml` |
+| Security controls and how to report | `SECURITY.md` |
