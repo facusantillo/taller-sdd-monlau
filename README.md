@@ -13,6 +13,9 @@ Repositorio de ejemplo de **Spec-Driven Development (SDD)** con agentes de IA. L
 | Los tres niveles de refinamiento, por iniciativa | [`docs/initiatives/`](docs/initiatives/) |
 | Specs vigentes y changes archivados | [`openspec/specs/`](openspec/specs/), [`openspec/changes/archive/`](openspec/changes/archive/) |
 | Skills del agente (OpenSpec y propias) | `.agents/skills/` (Copilot, OpenCode), `.claude/skills/` (Claude Code) |
+| Guardarraíles: hooks de agente, checks, gate SDD | [`scripts/`](scripts/), [`lefthook.yml`](lefthook.yml), [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| Plantillas: validación, ADR, fallos | [`docs/templates/`](docs/templates/) |
+| Controles de seguridad | [`SECURITY.md`](SECURITY.md) |
 
 ## Del problema al código: tres niveles
 
@@ -42,7 +45,44 @@ git log --oneline --reverse
 
 ## Requisitos
 
-- [OpenSpec](https://github.com/Fission-AI/OpenSpec) 2.x: `npm install -g @fission-ai/openspec`
+- Node.js 24 LTS.
+- [gitleaks](https://github.com/gitleaks/gitleaks#installing), para el escaneo de secretos del pre-commit.
 - VS Code con GitHub Copilot, Claude Code u [OpenCode](https://opencode.ai). Las skills están para las tres herramientas.
 
+OpenSpec, lefthook y codegraph se instalan con el proyecto, con la versión fijada:
+
+```bash
+npm ci          # instala dependencias y activa los hooks de git
+npm run check   # los mismos checks que el CI
+```
+
 Las instrucciones para levantar la app se añadirán cuando exista el primer slice.
+
+## Cómo adaptarlo a tu proyecto
+
+El tag `harness-v1.0.0` marca el harness completo, antes de la primera línea de producto. Puedes partir de ahí:
+
+```bash
+git clone --branch harness-v1.0.0 <url-del-repo> mi-proyecto
+cd mi-proyecto
+git switch -c main
+git remote remove origin
+```
+
+**Lo que es de este proyecto y tienes que cambiar:**
+
+| Archivo | Qué cambiar |
+|---|---|
+| [`openspec/config.yaml`](openspec/config.yaml) | El bloque `context`: PROJECT, TECH STACK y ARCHITECTURE RULES. DOMAIN VOCABULARY y OUT OF SCOPE se completan cuando apruebes tu PRD. Las reglas por artefacto (`rules`) valen tal cual. |
+| [`AGENTS.md`](AGENTS.md) | La sección *What this repo is*: una frase sobre tu producto. |
+| [`docs/initiatives/`](docs/initiatives/) | Borra `expense-tracker-mvp/` y escribe el `00-brief.md` de tu primera iniciativa. |
+| [`.github/CODEOWNERS`](.github/CODEOWNERS) | Tu usuario de GitHub en lugar de `@facusantillo`. |
+| [`scripts/sdd-gate.config.json`](scripts/sdd-gate.config.json) | `productionPaths`: las carpetas que son código de producción en tu estructura. |
+| [`package.json`](package.json) | `name` y `description`. |
+| Este README | Tu producto y cómo se levanta. |
+
+**Lo que no se toca**, salvo para mejorarlo con un change propio: los hooks de `scripts/hooks/`, los checks, el gate, las plantillas de `docs/templates/` y los skills. Son el método, no el proyecto.
+
+**Lo que se configura en GitHub**, porque no vive en el código: la protección de la rama `main` con los jobs del CI como requeridos, secret scanning con push protection y el reporte privado de vulnerabilidades. La lista completa está en [`SECURITY.md`](SECURITY.md).
+
+Cuando cambies el stack, el slice de bootstrap añade al CI los jobs de build y tests del producto.
