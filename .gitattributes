@@ -1,0 +1,19 @@
+# Line endings: LF everywhere, on every OS.
+# Hook and CI scripts run in bash/node on Linux, macOS and Windows;
+# a CRLF in a shell script breaks it.
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binaries
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
