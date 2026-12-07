@@ -1,0 +1,23 @@
+// MCP servers available to the agent in this workspace (VS Code 1.101+).
+//
+// GitHub: the remote server hosted by GitHub, with OAuth. VS Code opens the
+// browser the first time and keeps the session; no token is written here or in
+// any file, and there is no local image or package to pin.
+//
+// Least privilege: only the toolsets the method needs (issues for the slices,
+// pull_requests for the reviews). Lockdown hides the details of public issues
+// written by people without push access, which reduces prompt injection from
+// strangers once the repository is public. GitHub describes it as a best-effort
+// filter, not a security boundary: the hooks and the gate still apply.
+{
+  "servers": {
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "X-MCP-Toolsets": "issues,pull_requests",
+        "X-MCP-Lockdown": "true"
+      }
+    }
+  }
+}

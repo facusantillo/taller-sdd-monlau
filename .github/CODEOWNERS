@@ -19,6 +19,7 @@
 /.agents/                       @facusantillo
 /.claude/                       @facusantillo
 /opencode.jsonc                 @facusantillo
+/.vscode/                       @facusantillo
 
 # Method: OpenSpec configuration, templates and archived changes.
 /openspec/config.yaml           @facusantillo
