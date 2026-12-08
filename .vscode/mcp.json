@@ -15,6 +15,15 @@
 // package.json through scripts/codegraph.mjs, which turns off telemetry, the
 // update check and the download fallback. Build the index with
 // `npm run graph:init`.
+//
+// playwright: a real browser (the system Edge, visible) so the agent can check
+// the local interface during apply and verify (D-53). It runs the version
+// pinned in package.json through scripts/playwright-mcp.mjs, which fixes the
+// options: in-memory profile and only the local API and frontend origins.
+// Copilot can also use the VS Code integrated browser with no setup.
+// Risk: this file cannot turn off a single tool, and the repository hook only
+// covers Claude Code. With Copilot, turn off browser_run_code_unsafe in the
+// tools picker: it runs arbitrary code in the server process.
 {
   "servers": {
     "github": {
@@ -29,6 +38,12 @@
       "type": "stdio",
       "command": "node",
       "args": ["${workspaceFolder}/scripts/codegraph.mjs", "serve", "--mcp", "--no-telemetry"],
+      "cwd": "${workspaceFolder}"
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${workspaceFolder}/scripts/playwright-mcp.mjs"],
       "cwd": "${workspaceFolder}"
     }
   }

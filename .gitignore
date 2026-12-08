@@ -5,6 +5,9 @@ build/
 coverage/
 *.tsbuildinfo
 
+# Cliente de Prisma generado (npm run db:generate)
+src/backend/infrastructure/prisma/generated/
+
 # Entorno local: nunca al repositorio
 .env
 .env.*
@@ -12,6 +15,9 @@ coverage/
 
 # Índice local del context graph
 .codegraph/
+
+# Capturas y salidas del MCP de Playwright (scripts/playwright-mcp.mjs)
+.playwright-mcp/
 
 # Configuración local de herramientas
 .claude/settings.local.json

@@ -19,6 +19,13 @@
         "--no-telemetry"
       ],
       "alwaysLoad": true
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "scripts/playwright-mcp.mjs"
+      ]
     }
   }
 }

@@ -1,0 +1,14 @@
+// Prisma schema (D-47). No models yet: they arrive with the first change that
+// needs them (add-installation-and-login). Migrations are generated with
+// `npm run db:migrate:dev -- --name <name>` and never edited by hand.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../infrastructure/prisma/generated"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

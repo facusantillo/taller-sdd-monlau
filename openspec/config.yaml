@@ -58,11 +58,14 @@ context: |
   - CI: GitHub Actions.
 
   ARCHITECTURE RULES
-  - Layered backend: src/domain, src/application, src/infrastructure, src/api.
-  - src/domain imports nothing from the other layers, nor from Express or Prisma.
-  - src/application reaches persistence only through interfaces (ports)
-    defined in src/domain.
-  - Handlers in src/api never use Prisma directly; they call src/application
+  - Product code lives under src/: src/backend and src/frontend, one npm
+    workspace each.
+  - Layered backend: src/backend/domain, src/backend/application,
+    src/backend/infrastructure, src/backend/api.
+  - src/backend/domain imports nothing from the other layers, nor from Express or Prisma.
+  - src/backend/application reaches persistence only through interfaces (ports)
+    defined in src/backend/domain.
+  - Handlers in src/backend/api never use Prisma directly; they call src/backend/application
     services.
   - REST API under /api/v1. POST for state transitions (/approve, /reject);
     PUT to modify a resource.

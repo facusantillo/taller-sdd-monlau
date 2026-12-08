@@ -1,0 +1,28 @@
+# Local environment: only the database (the stack in openspec/config.yaml).
+# The API and the interface run with npm (see README.md).
+#
+# Credentials come from the root .env, created by each person from
+# .env.example; nothing secret lives in this file. The image is pinned by
+# digest, like the CI actions by SHA, so it cannot change under the same tag;
+# Dependabot proposes the updates.
+services:
+  db:
+    image: postgres:16-alpine@sha256:a0aa83bb6b608d6d3471e79745b6be0fd25f09d1ae6a2ad87bb4b0074816ffbf
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?define POSTGRES_USER en .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ${POSTGRES_DB:?define POSTGRES_DB en .env}
+    ports:
+      # Only reachable from this machine.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:

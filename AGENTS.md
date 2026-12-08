@@ -38,12 +38,22 @@ Expense Tracker, an app for managing small team expenses, built with Spec-Driven
 
 ## Commands
 
-There is no product code yet. Product commands are added in the bootstrap slice; do not invent commands that do not exist yet.
+Run everything from the repository root. Do not invent commands that are not listed here.
 
-- `npm run check`: harness tests, skills in sync, pinned dependencies, failures with prevention, OpenSpec validation (the same checks CI runs).
+- `npm run check`: harness tests, skills in sync, pinned dependencies, layer rules, failures with prevention, OpenSpec validation (the same checks CI runs).
+- Product (code under `src/backend` and `src/frontend`, one npm workspace each):
+  - `npm run dev`: the normal way to start development (`scripts/dev.mjs`). It brings the database up and waits for its healthcheck, generates the Prisma client, applies pending migrations (`migrate deploy`, never creates one), then runs the API and the interface with hot reload, prefixed `[api]`/`[web]`. One Ctrl+C stops both. It fails clearly without `.env`, without Docker or on a failed migration.
+  - `npm run db:generate`: generate the Prisma client. Run it after `npm ci` and after every schema change; the build and the tests need it.
+  - `npm test`: unit, endpoint, process and component tests (no database).
+  - `npm run test:integration`: tests against PostgreSQL; need `DATABASE_URL`.
+  - `npm run typecheck`, `npm run build`, `npm start` (production: the API serves the built interface).
+  - `npm run dev:api` and `npm run dev:web`: backend or frontend alone in development, when the database is already up.
+  - `npm run db:up` (PostgreSQL with docker-compose), `npm run db:migrate` (apply migrations), `npm run db:migrate:dev -- --name <name>` (create a migration; never edit one by hand).
+  - The database and `npm start` read the root `.env`, which the person creates from `.env.example`. Agents never read or write it.
 - Change status: `openspec list`, `openspec status --change <name>`, `openspec show <name>`.
 - Validate artifacts: `openspec validate --all`.
 - Code index: `npm run graph:init` builds it once; `npm run graph -- explore "<question>"` queries it. When the `codegraph_explore` MCP tool is available, use it for structural questions (how X works, who calls Y, what breaks if Z changes) before grepping or reading files. Never run codegraph through `npx` or a global install.
+- Browser: the `playwright` MCP server (`scripts/playwright-mcp.mjs`, a visible Edge with an in-memory profile) is for checking the interface of the running app during apply and verify, such as the `[MANUAL]` interface tasks. Open only `localhost`, `127.0.0.1` or `[::1]`, never external sites or `file://`, and never use `browser_run_code_unsafe`; a hook blocks all of these. Never run it through `npx` or a global install.
 
 ## Where to look
 

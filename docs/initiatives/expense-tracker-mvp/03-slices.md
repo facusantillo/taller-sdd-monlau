@@ -10,7 +10,7 @@
 
 | Slice | Issue | Changes | Estado | Archivado |
 |---|---|---|---|---|
-| S-01 | #8 | `add-project-bootstrap`, `add-installation-and-login`, `add-password-change` | Pendiente | — |
+| S-01 | #8 | `add-project-bootstrap` (#19), `add-installation-and-login` (#20), `add-password-change` (#21) | En curso | `add-project-bootstrap`: 2026-12-08 |
 | S-02 | #9 | `add-expense-registration`, `add-my-expenses-list` | Pendiente | — |
 | S-03 | #10 | `add-pending-expense-correction` | Pendiente | — |
 | S-04 | #11 | `add-expense-decisions`, `add-pending-review-list` | Pendiente | — |

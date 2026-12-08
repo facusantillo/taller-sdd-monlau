@@ -1,0 +1,12 @@
+{
+  // Production build: emits only the layers and main.ts to dist/, never tests.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": ".",
+    "outDir": "dist",
+    "sourceMap": true
+  },
+  "include": ["domain", "application", "infrastructure", "api", "main.ts"],
+  "exclude": ["node_modules", "dist", "test"]
+}

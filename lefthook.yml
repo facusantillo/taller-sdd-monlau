@@ -27,3 +27,6 @@ pre-commit:
     failures:
       glob: "docs/failures/**"
       run: npm run --silent check:failures
+    layers:
+      glob: "src/backend/**"
+      run: npm run --silent check:layers

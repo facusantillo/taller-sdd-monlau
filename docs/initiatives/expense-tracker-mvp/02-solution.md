@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Estado | Aprobado |
-| Fecha | 2026-12-08 |
+| Fecha | 2026-12-08 (actualizado 2026-12-08: `GET /api/v1/health`, errores comunes, capacidad `platform` y rutas de capas, en `add-project-bootstrap`) |
 | PRD | [01-prd.md](01-prd.md) |
 
 ## 1. Resumen de la solución
@@ -16,10 +16,10 @@ flowchart LR
         UI["Interfaz React adaptable"]
     end
     subgraph Servidor["Servidor (mismo origen)"]
-        API["src/api<br/>handlers /api/v1, validación Zod,<br/>sesión y permisos"]
-        APP["src/application<br/>casos de uso"]
-        DOM["src/domain<br/>reglas: periodo, estados,<br/>autoaprobación, cierre"]
-        INF["src/infrastructure<br/>Prisma, reloj, hash de contraseñas"]
+        API["src/backend/api<br/>handlers /api/v1, validación Zod,<br/>sesión y permisos"]
+        APP["src/backend/application<br/>casos de uso"]
+        DOM["src/backend/domain<br/>reglas: periodo, estados,<br/>autoaprobación, cierre"]
+        INF["src/backend/infrastructure<br/>Prisma, reloj, hash de contraseñas"]
     end
     DB[("PostgreSQL 16")]
 
@@ -159,7 +159,15 @@ Errores comunes a todas las rutas:
 - `401 UNAUTHENTICATED` sin sesión válida.
 - `403 PASSWORD_CHANGE_REQUIRED` con contraseña temporal, salvo en `GET /me`, `PUT /me/password` y `DELETE /session`.
 - `403 FORBIDDEN` cuando el rol no basta.
-- `400 VALIDATION_ERROR` con `details` por campo.
+- `400 VALIDATION_ERROR` con `details` por campo, también cuando el cuerpo no es JSON válido.
+- `404 NOT_FOUND` en una ruta o un método que no existen bajo `/api/v1`.
+- `500 INTERNAL_ERROR` ante un fallo no previsto, con un mensaje genérico y sin detalles internos.
+
+**Plataforma**
+
+| Método | Ruta | Qué hace | Errores relevantes | RF |
+|---|---|---|---|---|
+| GET | `/api/v1/health` | Comprobación de disponibilidad, sin sesión: `200 { "status": "ok" }` si el servicio y la base de datos responden. No devuelve datos del equipo ni detalles internos. | `503 DATABASE_UNAVAILABLE` | — (base de todos; `add-project-bootstrap`) |
 
 **Sesión y perfil**
 
@@ -250,7 +258,7 @@ Además de las reglas de `openspec/config.yaml`, todo change de esta iniciativa 
 1. **Un change por concern.** Cada change avanza un único slice de `03-slices.md` y no mezcla, por ejemplo, gastos con cuentas. Un slice grande puede repartirse en varios changes.
 2. **Nombre en kebab-case con verbo**, por ejemplo `add-expense-registration`, `add-period-close`.
 3. **Trazabilidad en la propuesta.** `proposal.md` cita el slice, su issue y los RF-XX que cubre. `design.md` cita las D-XX de este documento que aplica y añade las suyas.
-4. **Capacidades de las specs.** Las specs se organizan en estas capacidades de `openspec/specs/`: `accounts` (acceso, contraseñas y cuentas), `expenses` (apuntar, editar, borrar y listar), `approvals` (decidir, revertir y rastro), `periods` (asignación y cierre), `exports` (CSV) y `reports` (totales). Un change nuevo amplía la capacidad que le toca en lugar de crear otra.
+4. **Capacidades de las specs.** Las specs se organizan en estas capacidades de `openspec/specs/`: `accounts` (acceso, contraseñas y cuentas), `expenses` (apuntar, editar, borrar y listar), `approvals` (decidir, revertir y rastro), `periods` (asignación y cierre), `exports` (CSV), `reports` (totales) y `platform` (lo transversal y ajeno al dominio: disponibilidad, formato de error común, configuración al arrancar e interfaz desde el mismo origen). Un change nuevo amplía la capacidad que le toca en lugar de crear otra.
 5. **El reloj y la zona horaria se inyectan.** Ninguna regla de fecha lee el reloj del sistema directamente; los tests fijan «hoy» y la zona (D-29).
 6. **Permisos en cada endpoint.** Todo endpoint nuevo declara quién puede llamarlo, y sus specs incluyen al menos un escenario sin sesión y otro con un rol o un autor no permitido.
 7. **Contratos de la sección 4.** Un change que necesite cambiar una ruta, un código de error o el formato del CSV actualiza primero este documento, a través de la persona, y después el código.
@@ -262,7 +270,7 @@ Además de las reglas de `openspec/config.yaml`, todo change de esta iniciativa 
 |---|---|---|
 | G-01 | `npm run check` pasa en local y en CI (tests, dependencias fijadas, OpenSpec válido). | Salida del comando en `VALIDATION.md` y el check de CI en verde en la PR. |
 | G-02 | Cada escenario WHEN/THEN de las specs del change tiene al menos un test automático que primero falló (RED) y después pasó (GREEN). | Lista de escenarios con el nombre de su test en `VALIDATION.md`, y la salida de los tests. |
-| G-03 | Las reglas de capas se respetan: `src/domain` no importa de otras capas, ni de Express ni de Prisma, y los handlers no usan Prisma. | Revisión del diff registrada en `VALIDATION.md` (y, cuando exista, la comprobación automática que añada el slice de arranque). |
+| G-03 | Las reglas de capas se respetan: `src/backend/domain` no importa de otras capas, ni de Express ni de Prisma, y los handlers no usan Prisma. | Revisión del diff registrada en `VALIDATION.md` (y, cuando exista, la comprobación automática que añada el slice de arranque). |
 | G-04 | Los permisos de cada endpoint nuevo están probados: sin sesión (`401`), con contraseña temporal (`403`), rol insuficiente (`403`) y gasto ajeno o propio, según la regla (`404` o `403`). | Tests de endpoint nombrados en `VALIDATION.md`. |
 | G-05 | Las reglas de fecha están probadas con el reloj fijado, incluidos los bordes: último y primer día de mes en `Europe/Madrid`, exactamente 90 y 91 días, y hoy frente a mañana. | Tests de dominio nombrados en `VALIDATION.md`. |
 | G-06 | Los flujos del slice se han probado a mano en un móvil (o un navegador a 360 px) y en escritorio con la aplicación arrancada. | Tarea `[MANUAL]` en `VALIDATION.md` con lo comprobado en cada dispositivo. |
