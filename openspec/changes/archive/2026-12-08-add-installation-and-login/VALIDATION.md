@@ -4,7 +4,7 @@ Registro descriptivo de lo que se ejecutó para validar el change. Las secciones
 
 ## 1. Qué se ejecutó
 
-- **Commit validado:** todavía no hay commit del change. Se validó el árbol de trabajo de `feat/add-installation-and-login` sobre `fdd565c`, tal como estaba al terminar el grupo 8. Después solo han cambiado `tasks.md` y este archivo. Cuando se haga el commit, su SHA debe sustituir esta línea.
+- **Commit validado:** `1473820` en `feat/add-installation-and-login`, sobre `fdd565c`. Es el árbol de trabajo validado. El único cambio de código entre la validación y el commit fue llevar las contraseñas inventadas de los tests a módulos de fixtures, por el hook de gitleaks (sección 4). Después se repitieron typecheck, `npm test` y los hooks, todo en verde. Desde el commit solo ha cambiado este archivo.
 - **Entorno:** equipo local Windows 11, Node 24, con la base de datos local de la persona (servicio `db` de `docker compose`, PostgreSQL 16). Los tests de integración usaron cada uno su propio esquema `it_<marca de tiempo>`, que se borra al terminar (D-63), sin tocar `public`. La instalación real la hizo la persona con sus variables `SETUP_*`: responsables «Ana López <ana@ejemplo.es>» y «Luis Pérez <luis@ejemplo.es>». El navegador fue el MCP de Playwright del repositorio (`scripts/playwright-mcp.mjs`, Edge visible, perfil en memoria, solo `localhost`). El agente no leyó ni escribió el `.env` y no imprimió ningún secreto. La contraseña temporal de Ana la escribió la persona en el formulario.
 - **Ejecutado por:** agente (Claude Code), el 2026-12-08 entre las 21:55 y las 22:25 (hora peninsular): suite completa, comprobaciones de la instalación y recorrido en el navegador. Las tres primeras ejecuciones de `npm run setup` las hizo la persona en su terminal y pegó la salida. **Pendiente de firma.**
 
@@ -161,6 +161,6 @@ Gate común de `02-solution.md` y la parte de S-01 que cubre este change. El res
 
 Solo una persona rellena esta sección. Al firmar, responde de la evidencia de este registro.
 
-- Firmado por: <!-- nombre de la persona responsable del change -->
-- Fecha: <!-- AAAA-MM-DD -->
-- [ ] Confirmo que he revisado la evidencia y que el comportamiento es correcto.
+- Firmado por: facundo santillo alarcon
+- Fecha: 2026-12-08
+- [x] Confirmo que he revisado la evidencia y que el comportamiento es correcto.

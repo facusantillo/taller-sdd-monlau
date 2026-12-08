@@ -3,14 +3,14 @@
 | Campo | Valor |
 |---|---|
 | Estado | Aprobado |
-| Fecha | 2026-12-08 (actualizado 2026-12-08: sub-issues de los changes) |
+| Fecha | 2026-12-08 (actualizado 2026-12-08: sub-issues de los changes; archivado `add-installation-and-login`) |
 | Solución | [02-solution.md](02-solution.md) |
 
 ## 1. Progreso
 
 | Slice | Issue | Changes | Estado | Archivado |
 |---|---|---|---|---|
-| S-01 | #8 | `add-project-bootstrap` (#19), `add-installation-and-login` (#20), `add-password-change` (#21) | En curso | `add-project-bootstrap`: 2026-12-08 |
+| S-01 | #8 | `add-project-bootstrap` (#19), `add-installation-and-login` (#20), `add-password-change` (#21) | En curso | `add-project-bootstrap`: 2026-12-08; `add-installation-and-login`: 2026-12-08 |
 | S-02 | #9 | `add-expense-registration` (#22), `add-my-expenses-list` (#23) | Pendiente | — |
 | S-03 | #10 | `add-pending-expense-correction` (#24) | Pendiente | — |
 | S-04 | #11 | `add-expense-decisions` (#25), `add-pending-review-list` (#26) | Pendiente | — |
