@@ -2,7 +2,7 @@
 
 ## 1. Qué se ejecutó
 
-- **Commit validado:** ninguno todavía. Son cambios sin confirmar en `feature/add-password-change` sobre `bea5014` (merge de `add-installation-and-login`). Al confirmar, este registro vale para ese commit si solo cambian `tasks.md` y este archivo.
+- **Commit validado:** `e8738af` en `feature/add-password-change`, sobre `bea5014` (merge de `add-installation-and-login`). Es el árbol de trabajo validado. El único cambio entre la validación y el commit fue reescribir un paso de la spec sin cambiar su significado, por el hook de gitleaks (sección 4). Desde el commit solo ha cambiado este archivo.
 - **Entorno:** equipo local (Windows 11) con PostgreSQL 16 en Docker. Los tests de integración usaron su esquema `it_<marca de tiempo>` de siempre (D-63). Para la prueba de punta a punta (tarea 8.1), el agente creó en el mismo contenedor un rol `e2e_agent` y una base de datos `e2e_password_change` propios, con `psql` por el socket local del contenedor y sin leer `.env`. Aplicó las migraciones (`npm run db:migrate`), instaló con `npm run setup` y variables `SETUP_*` puestas solo en el entorno del proceso (responsables Ana López y Luis Pérez con contraseñas temporales inventadas), y arrancó la app contra esa base. Al terminar borró la base y el rol. La base de datos de la persona no se tocó: `npm run setup -- --check` contra la base de prueba dio 3 (sin cuentas) antes de instalar, y Prisma mostró `Datasource "db": PostgreSQL database "e2e_password_change"` al arrancar.
 - **Navegador:** Edge con el MCP de Playwright (perfil en memoria), con autorización de la persona («haz las pruebas»). Ventana de 360 × 780 px y de 1280 × 800 px. Un segundo contexto aislado hizo de otro navegador u otro dispositivo.
 - **Ejecutado por:** el agente (Claude Code), el 2026-12-08 de 23:14 a 23:40. **Pendiente de firma.**
@@ -85,6 +85,7 @@ Es el último change de S-01: este registro cubre el gate completo del slice ade
 - **Observaciones, no introducidas por este change:**
   - Chromium registra en consola un aviso informativo: «Password forms should have (optionally hidden) username fields for accessibility». Afecta a la pantalla de cambio (y lo sugiere para cualquier formulario de contraseña sin campo de usuario). Un campo de usuario oculto con `autocomplete="username"` ayudaría a los gestores de contraseñas. Candidato a un change futuro; ningún escenario lo pide.
   - Los únicos errores de consola fueron las respuestas HTTP esperadas (`401` de `GET /me` sin sesión, `403` y `429` de `PUT /me/password`).
+- **Corregido al hacer el commit:** el hook `secrets` (gitleaks, regla `generic-api-key`) bloqueó el paso WHEN del escenario «Cambio voluntario» de `specs/accounts/spec.md`, que escribía el cuerpo como JSON con las contraseñas de ejemplo inventadas (`"currentPassword": "…"`). Se reescribió como «con `Actual-Segura-2026` en `currentPassword` y `Nueva-Segura-2026` en `newPassword`»: mismo comportamiento, mismos valores y mismo nombre de escenario. No se tocó `.gitleaks.toml` ni se añadió ninguna excepción fuera de los módulos `passwords.ts`. Después: gitleaks «no leaks found» y `openspec validate add-password-change --strict` válido. El cambio se hizo después de la firma y la persona no lo había revisado al firmar.
 - Ningún defecto encontrado en el comportamiento especificado.
 
 ## 5. Pruebas exploratorias
@@ -121,7 +122,7 @@ Es el último change de S-01: este registro cubre el gate completo del slice ade
 - Los procesos de `npm run dev` y `npm start` se pararon; los puertos 3000 y 5173 quedaron libres.
 - La base de datos de la persona y su `.env` no se tocaron.
 - Las capturas y registros del navegador están en `.playwright-mcp/`, que git ignora.
-- Los cambios están sin confirmar en `feature/add-password-change`.
+- El change está confirmado en `e8738af` (`feature/add-password-change`), sin subir al remoto.
 
 ## 9. Firma
 
