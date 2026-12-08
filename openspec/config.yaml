@@ -22,8 +22,32 @@ context: |
   not answer a question, ask the person; never invent the answer.
 
   DOMAIN VOCABULARY
-  [TO BE COMPLETED when 01-prd.md of the expense-tracker-mvp initiative is approved.]
-  Until then, no change that touches production code is created.
+  Source: docs/initiatives/expense-tracker-mvp/01-prd.md, Annex A.
+  - Expense (gasto): a small outlay by a team member: date, amount in EUR,
+    category and concept. Its author is recorded automatically.
+  - Expense date (fecha del gasto): the real day the expense happened.
+  - Accounting period (periodo contable): the month an expense counts in.
+    Assigned by the system, never by the user: the month of the date if open,
+    otherwise the first open month. Recalculated when a pending expense is edited.
+  - Category (categoría): fixed closed list: Dietas, Desplazamientos,
+    Material de oficina, Comidas con clientes, Otros.
+  - Member (miembro): records and sees only their own expenses.
+  - Manager (responsable): also decides on other people's expenses, closes
+    periods, exports and manages accounts. At least two active managers always.
+  - Status: Pending (Pendiente), Approved (Aprobado), Rejected (Rechazado,
+    reason required).
+  - Decision (decisión): approving or rejecting; records who, when and reason.
+    Nobody decides on their own expenses.
+  - Reversal (reversión): returning an Approved or Rejected expense to Pending,
+    with a reason, while its period is open.
+  - Period close (cierre de mes): closes the oldest open period, only when that
+    month has ended and has no pending expenses. A closed period never changes
+    and is never reopened.
+  - Export (exportación): CSV of the approved expenses of a closed period.
+  - Deactivated account (cuenta desactivada): cannot log in; its expenses and
+    decisions are kept. Accounts are never deleted.
+  - Temporary password (contraseña temporal): set by a manager when creating or
+    resetting an account; its owner must change it at the next login.
 
   TECH STACK
   - Node.js 24 LTS, TypeScript in strict mode, ESM.
@@ -57,7 +81,20 @@ context: |
   person who owns the change. The agent never signs or ticks the validation.
 
   OUT OF SCOPE
-  [TO BE COMPLETED when 01-prd.md is approved: copy its non-goals here.]
+  Source: docs/initiatives/expense-tracker-mvp/01-prd.md, section 3.
+  - Receipt attachments (photo or PDF).
+  - Currencies other than EUR and currency conversion.
+  - Several isolated teams per installation (single team only).
+  - Native mobile app and offline use.
+  - Email or any notification outside the app.
+  - Password recovery by email and third-party login (Google, Microsoft).
+  - Category management (create, rename, deactivate).
+  - Projects, clients, supplier or invoice number on an expense.
+  - Amount limits per category or other expense policies.
+  - Drafts and payment or reimbursement tracking.
+  - Reopening a closed period.
+  - Edit history of pending expenses.
+  - Integration with a specific accounting software.
 
 githubCopilot:
   cloudAgent: false
