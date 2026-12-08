@@ -14,6 +14,10 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["test/integration/**/*.test.ts"],
+    // Each run migrates and uses its own schema, never the developer's data (D-63).
+    globalSetup: ["test/integration/global-setup.ts"],
+    // The files share that schema and empty its tables, so they run one after another.
+    fileParallelism: false,
     testTimeout: 15_000,
   },
 });

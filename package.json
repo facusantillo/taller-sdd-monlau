@@ -30,6 +30,7 @@
     "dev:web": "npm run dev -w src/frontend",
     "build": "npm run build --workspaces",
     "start": "npm run start -w src/backend",
+    "setup": "npm run setup -w src/backend --",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces",
     "test:integration": "npm run test:integration -w src/backend"

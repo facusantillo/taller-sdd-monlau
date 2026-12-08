@@ -1,5 +1,4 @@
-// Prisma schema (D-47). No models yet: they arrive with the first change that
-// needs them (add-installation-and-login). Migrations are generated with
+// Prisma schema (D-47, D-55). Migrations are generated with
 // `npm run db:migrate:dev -- --name <name>` and never edited by hand.
 
 generator client {
@@ -11,4 +10,47 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum Role {
+  MEMBER
+  MANAGER
+}
+
+/// An account of the team. Never deleted: deactivated instead (D-23).
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  name               String
+  /// Stored already normalized (trimmed, lower case): unique regardless of case.
+  email              String    @unique
+  passwordHash       String
+  role               Role
+  active             Boolean   @default(true)
+  mustChangePassword Boolean   @default(true)
+  createdAt          DateTime  @default(now()) @db.Timestamptz(3)
+  sessions           Session[]
+
+  @@map("users")
+}
+
+/// A server-side session (D-30, D-58). Only the SHA-256 of the cookie value is stored.
+model Session {
+  tokenHash  String   @id
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  lastSeenAt DateTime @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Data of the installation (D-28, D-35). A single row: its key is always 1 (D-60).
+model Installation {
+  id          Int      @id @default(1)
+  /// First accounting period, YYYY-MM.
+  startMonth  String
+  installedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("installation")
 }

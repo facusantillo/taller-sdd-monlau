@@ -1,5 +1,10 @@
+import type { Express } from "express";
 import { type Mock, vi } from "vitest";
 import type { CheckHealth } from "../../application/check-health.js";
+import type { Authenticate } from "../../application/authenticate.js";
+import type { Login } from "../../application/login.js";
+import type { Logout } from "../../application/logout.js";
+import { type AppDependencies, createApp } from "../../api/app.js";
 import type { Logger } from "../../api/logger.js";
 
 type LogFn = (...args: unknown[]) => void;
@@ -14,3 +19,29 @@ export const unavailable: CheckHealth = async () => ({ status: "unavailable" });
 
 /** Text that must never appear in a response: internal details of the server. */
 export const INTERNAL_DETAILS = [/postgres/i, /ECONNREFUSED/, /5432/, /stack/i, /\bat\s+\S+\s+\(/];
+
+/** A service the test does not expect to reach: if it is reached, the request fails with 500. */
+function unreachable(name: string) {
+  return async (): Promise<never> => {
+    throw new Error(`${name} no debía llamarse en este test`);
+  };
+}
+
+export const unreachableLogin: Login = unreachable("login");
+export const unreachableAuthenticate: Authenticate = unreachable("authenticate");
+export const unreachableLogout: Logout = unreachable("logout");
+
+/**
+ * createApp with harmless defaults: a healthy service, a spy logger and
+ * account services that must not be reached. Each test overrides what it uses.
+ */
+export function testApp(deps: Partial<AppDependencies> = {}): Express {
+  return createApp({
+    checkHealth: healthy,
+    logger: spyLogger(),
+    login: unreachableLogin,
+    authenticate: unreachableAuthenticate,
+    logout: unreachableLogout,
+    ...deps,
+  });
+}

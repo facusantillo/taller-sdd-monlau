@@ -1,13 +1,30 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../app/App";
+import { TEMPORARY_PASSWORD } from "./passwords";
 
-const AVAILABLE = "El servicio está disponible";
 const UNAVAILABLE = "El servicio no está disponible. Inténtalo de nuevo en unos minutos.";
+const PROFILE = { id: "u1", name: "Ana López", email: "ana@ejemplo.es", role: "MANAGER", mustChangePassword: false };
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
+const errorBody = (code: string) => ({ error: { code, message: "mensaje", details: [] } });
+
+type Route = () => Response | Promise<Response>;
+
+/** fetch simulado que responde según método y ruta; una ruta sin respuesta hace fallar el test. */
+function routes(table: Record<string, Route>) {
+  return vi.fn(async (path: string, init?: RequestInit) => {
+    const key = `${init?.method ?? "GET"} ${path}`;
+    const route = table[key];
+    if (!route) throw new Error(`Petición inesperada: ${key}`);
+    return route();
+  });
+}
+
+const healthOk: Route = () => jsonResponse(200, { status: "ok" });
 
 afterEach(() => {
   cleanup();
@@ -15,31 +32,34 @@ afterEach(() => {
 });
 
 describe("Pantalla de disponibilidad", () => {
-  it("Servicio disponible: GET /api/v1/health responde 200", async () => {
-    const fetchMock = vi.fn(async () => jsonResponse(200, { status: "ok" }));
-    vi.stubGlobal("fetch", fetchMock);
-
-    render(<App />);
-
-    expect(await screen.findByText(AVAILABLE)).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledWith("/api/v1/health", expect.anything());
-  });
-
-  it("Servicio no disponible: GET /api/v1/health responde 503", async () => {
+  it("Servicio disponible: health 200 y /me 401 lleva a la pantalla de acceso", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        jsonResponse(503, { error: { code: "DATABASE_UNAVAILABLE", message: "La base de datos no responde.", details: [] } }),
-      ),
+      routes({
+        "GET /api/v1/health": healthOk,
+        "GET /api/v1/me": () => jsonResponse(401, errorBody("UNAUTHENTICATED")),
+      }),
     );
 
     render(<App />);
 
-    expect(await screen.findByText(UNAVAILABLE)).toBeTruthy();
-    expect(screen.queryByText(AVAILABLE)).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Iniciar sesión" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeTruthy();
+    expect(screen.queryByText(UNAVAILABLE)).toBeNull();
   });
 
-  it("Sin respuesta del servidor: la petición falla por red", async () => {
+  it("Servicio no disponible: GET /api/v1/health responde 503", async () => {
+    const fetchMock = routes({ "GET /api/v1/health": () => jsonResponse(503, errorBody("DATABASE_UNAVAILABLE")) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    expect(await screen.findByText(UNAVAILABLE)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Entrar" })).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("Sin respuesta del servidor: la petición a health falla por red", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
@@ -50,5 +70,59 @@ describe("Pantalla de disponibilidad", () => {
     render(<App />);
 
     expect(await screen.findByText(UNAVAILABLE)).toBeTruthy();
+  });
+
+  it("si GET /api/v1/me falla con 5xx, el servicio no está disponible", async () => {
+    vi.stubGlobal(
+      "fetch",
+      routes({
+        "GET /api/v1/health": healthOk,
+        "GET /api/v1/me": () => jsonResponse(500, errorBody("INTERNAL_ERROR")),
+      }),
+    );
+
+    render(<App />);
+
+    expect(await screen.findByText(UNAVAILABLE)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Entrar" })).toBeNull();
+  });
+});
+
+describe("Sesión en la interfaz", () => {
+  it("Volver con la sesión abierta: /me 200 lleva a la pantalla de inicio sin pedir la contraseña", async () => {
+    vi.stubGlobal(
+      "fetch",
+      routes({ "GET /api/v1/health": healthOk, "GET /api/v1/me": () => jsonResponse(200, PROFILE) }),
+    );
+
+    render(<App />);
+
+    expect(await screen.findByRole("heading", { name: "Hola, Ana López" })).toBeTruthy();
+    expect(screen.getByText("Responsable")).toBeTruthy();
+    expect(screen.queryByLabelText("Contraseña")).toBeNull();
+  });
+
+  it("Entrar con credenciales correctas: muestra la pantalla de inicio con su nombre, y al cerrar sesión vuelve a la de acceso", async () => {
+    vi.stubGlobal(
+      "fetch",
+      routes({
+        "GET /api/v1/health": healthOk,
+        "GET /api/v1/me": () => jsonResponse(401, errorBody("UNAUTHENTICATED")),
+        "POST /api/v1/session": () => jsonResponse(200, PROFILE),
+        "DELETE /api/v1/session": () => new Response(null, { status: 204 }),
+      }),
+    );
+    const user = userEvent.setup();
+
+    render(<App />);
+    await user.type(await screen.findByLabelText("Correo"), "ana@ejemplo.es");
+    await user.type(screen.getByLabelText("Contraseña"), TEMPORARY_PASSWORD);
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(await screen.findByRole("heading", { name: "Hola, Ana López" })).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+
+    expect(await screen.findByRole("heading", { name: "Iniciar sesión" })).toBeTruthy();
   });
 });

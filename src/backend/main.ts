@@ -1,34 +1,53 @@
 // Composition root: reads the configuration, wires the real pieces and listens.
-// It is the only production file outside the four layers, so it may import
-// from all of them.
+// Together with setup.ts, it is the only production code outside the four
+// layers, so it may import from all of them.
 
 import type { AddressInfo } from "node:net";
+import { createAuthenticate } from "./application/authenticate.js";
 import { createCheckHealth } from "./application/check-health.js";
+import { createLogin } from "./application/login.js";
+import { createLogout } from "./application/logout.js";
 import { createApp } from "./api/app.js";
-import { type Config, ConfigError, loadConfig } from "./infrastructure/config/load-config.js";
+import { LoginThrottle } from "./domain/login-throttle.js";
+import { SystemClock } from "./infrastructure/clock/system-clock.js";
+import { loadConfig, loadOrReport } from "./infrastructure/config/load-config.js";
+import { PrismaAccountRepository } from "./infrastructure/prisma/account-repository.js";
 import { createPrismaClient, PrismaDatabaseHealthProbe } from "./infrastructure/prisma/index.js";
+import { PrismaSessionRepository } from "./infrastructure/prisma/session-repository.js";
+import { ScryptPasswordHasher } from "./infrastructure/security/scrypt-password-hasher.js";
+import { RandomSessionTokens } from "./infrastructure/security/session-tokens.js";
 
-function readConfig(): Config | undefined {
-  try {
-    return loadConfig(process.env);
-  } catch (err) {
-    if (err instanceof ConfigError) {
-      // Names the failing variables, never their values.
-      console.error(err.message);
-      process.exitCode = 1;
-      return undefined;
-    }
-    throw err;
-  }
-}
-
-const config = readConfig();
-if (config) {
+// Names the failing variables, never their values.
+const config = loadOrReport(() => loadConfig(process.env));
+if (!config) {
+  process.exitCode = 1;
+} else {
   // Prisma connects lazily: nothing touches the database until a request needs it.
   const prisma = createPrismaClient(config.databaseUrl);
-  const checkHealth = createCheckHealth(new PrismaDatabaseHealthProbe(prisma));
+  const clock = new SystemClock();
+  const hasher = new ScryptPasswordHasher();
+  const tokens = new RandomSessionTokens();
+  const accounts = new PrismaAccountRepository(prisma);
+  const sessions = new PrismaSessionRepository(prisma);
 
-  const app = createApp({ checkHealth, logger: console, webDistDir: config.webDistDir });
+  const app = createApp({
+    checkHealth: createCheckHealth(new PrismaDatabaseHealthProbe(prisma)),
+    login: createLogin({
+      accounts,
+      sessions,
+      tokens,
+      hasher,
+      // In the memory of this process: lost on restart (D-59).
+      throttle: new LoginThrottle(clock),
+      clock,
+      // Same parameters as real hashes, so an unknown e-mail costs the same (D-56).
+      dummyHash: await hasher.hash(tokens.generate().token),
+    }),
+    authenticate: createAuthenticate({ accounts, sessions, tokens, clock }),
+    logout: createLogout({ sessions }),
+    logger: console,
+    webDistDir: config.webDistDir,
+  });
   const server = app.listen(config.port, () => {
     const { port } = server.address() as AddressInfo;
     console.log(`Servidor escuchando en el puerto ${port} (zona horaria ${config.timezone})`);

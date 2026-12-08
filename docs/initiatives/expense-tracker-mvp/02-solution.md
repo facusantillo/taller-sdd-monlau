@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Estado | Aprobado |
-| Fecha | 2026-12-08 (actualizado 2026-12-08: `GET /api/v1/health`, errores comunes, capacidad `platform` y rutas de capas, en `add-project-bootstrap`) |
+| Fecha | 2026-12-08 (actualizado 2026-12-08: `GET /api/v1/health`, errores comunes, capacidad `platform` y rutas de capas, en `add-project-bootstrap`; errores de `POST /api/v1/session` y límites de RK-09, en `add-installation-and-login`) |
 | PRD | [01-prd.md](01-prd.md) |
 
 ## 1. Resumen de la solución
@@ -173,7 +173,7 @@ Errores comunes a todas las rutas:
 
 | Método | Ruta | Qué hace | Errores relevantes | RF |
 |---|---|---|---|---|
-| POST | `/api/v1/session` | Inicia sesión con `{ email, password }`; fija la cookie y devuelve el perfil. | `401 INVALID_CREDENTIALS` (también si la cuenta está desactivada) | RF-18 |
+| POST | `/api/v1/session` | Inicia sesión con `{ email, password }`; fija la cookie y devuelve el perfil. | `400 VALIDATION_ERROR`, `401 INVALID_CREDENTIALS` (también si la cuenta está desactivada), `429 TOO_MANY_ATTEMPTS` (con la cabecera `Retry-After`) | RF-18 |
 | DELETE | `/api/v1/session` | Cierra la sesión actual. | | RF-18 |
 | GET | `/api/v1/me` | Perfil: `id`, `name`, `email`, `role`, `mustChangePassword`. | | RF-18, RF-19 |
 | PUT | `/api/v1/me/password` | Cambia la contraseña con `{ currentPassword, newPassword }`; desactiva `mustChangePassword`. | `400 VALIDATION_ERROR` (política), `403 INVALID_CURRENT_PASSWORD` | RF-19 |
@@ -305,7 +305,7 @@ Además de las reglas de `openspec/config.yaml`, todo change de esta iniciativa 
 | Id | Riesgo | Mitigación |
 |---|---|---|
 | RK-08 | Un concepto que empieza por `=` o `+` se ejecuta como fórmula al abrir el CSV (inyección de fórmulas). | Neutralización de esos textos (sección 4.2, D-31) y un test de exportación con esos casos. |
-| RK-09 | Ataques de fuerza bruta contra el inicio de sesión. | Hash lento (D-40) y límite de intentos fallidos por cuenta y por origen, definido en el `design.md` del change de acceso. |
+| RK-09 | Ataques de fuerza bruta contra el inicio de sesión. | Hash lento (D-40) y límite de intentos fallidos por cuenta y por origen (D-59 de `add-installation-and-login`): 5 fallos con el mismo correo o 20 desde el mismo origen en 15 minutos bloquean ese correo u origen durante 15 minutos. |
 | RK-10 | Errores al convertir entre euros y céntimos en la interfaz (por ejemplo, «12,5» o «12.50»). | Conversión en un único punto de la interfaz, con tests de los formatos habituales; la API solo acepta enteros. |
 | RK-11 | Una sesión de 30 días queda abierta en un móvil compartido o perdido. | Cierre de sesión visible; un responsable puede restablecer la contraseña o desactivar la cuenta, y eso cierra todas sus sesiones (D-30). |
 | RK-12 | La zona horaria de la instalación está mal configurada y desplaza «hoy» y los fines de mes. | Valor por defecto `Europe/Madrid`, el arranque falla si la zona no es válida, y tests de bordes (G-05). |

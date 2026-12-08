@@ -1,14 +1,13 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import type { CheckHealth } from "../../application/check-health.js";
-import { createApp } from "../../api/app.js";
-import { healthy, spyLogger } from "./support.js";
+import { healthy, spyLogger, testApp } from "./support.js";
 
 const errorBody = (code: string) => ({ error: { code, message: expect.any(String), details: [] } });
 
 describe("Formato de error común", () => {
   it("Ruta desconocida: 404 NOT_FOUND con el formato común y mensaje en español", async () => {
-    const app = createApp({ checkHealth: healthy, logger: spyLogger() });
+    const app = testApp({ checkHealth: healthy, logger: spyLogger() });
 
     const res = await request(app).get("/api/v1/no-existe");
 
@@ -18,7 +17,7 @@ describe("Formato de error común", () => {
   });
 
   it("Método no soportado en una ruta existente: 404 NOT_FOUND", async () => {
-    const app = createApp({ checkHealth: healthy, logger: spyLogger() });
+    const app = testApp({ checkHealth: healthy, logger: spyLogger() });
 
     const res = await request(app).post("/api/v1/health");
 
@@ -27,7 +26,7 @@ describe("Formato de error común", () => {
   });
 
   it("Cuerpo JSON mal formado: 400 VALIDATION_ERROR sin el texto del analizador", async () => {
-    const app = createApp({ checkHealth: healthy, logger: spyLogger() });
+    const app = testApp({ checkHealth: healthy, logger: spyLogger() });
 
     const res = await request(app)
       .post("/api/v1/health")
@@ -47,7 +46,7 @@ describe("Fallos inesperados sin detalles internos", () => {
   };
 
   it("Error no previsto en una ruta: 500 INTERNAL_ERROR con mensaje genérico, sin el mensaje original ni la traza", async () => {
-    const app = createApp({ checkHealth: throwing, logger: spyLogger() });
+    const app = testApp({ checkHealth: throwing, logger: spyLogger() });
 
     const res = await request(app).get("/api/v1/health");
 
@@ -60,7 +59,7 @@ describe("Fallos inesperados sin detalles internos", () => {
 
   it("El detalle queda en el registro del servidor: mensaje original y traza", async () => {
     const logger = spyLogger();
-    const app = createApp({ checkHealth: throwing, logger });
+    const app = testApp({ checkHealth: throwing, logger });
 
     await request(app).get("/api/v1/health");
 
@@ -73,7 +72,7 @@ describe("Fallos inesperados sin detalles internos", () => {
 
 describe("Cabeceras", () => {
   it("no anuncia el framework del servidor", async () => {
-    const app = createApp({ checkHealth: healthy, logger: spyLogger() });
+    const app = testApp({ checkHealth: healthy, logger: spyLogger() });
 
     const res = await request(app).get("/api/v1/health");
 

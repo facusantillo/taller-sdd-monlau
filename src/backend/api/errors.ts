@@ -5,7 +5,14 @@ import type { Logger } from "./logger.js";
  * Stable error codes of the API (D-37). The interface and the tests react to
  * the code, never to the message. Later changes add their own codes here.
  */
-export type ErrorCode = "NOT_FOUND" | "VALIDATION_ERROR" | "INTERNAL_ERROR" | "DATABASE_UNAVAILABLE";
+export type ErrorCode =
+  | "NOT_FOUND"
+  | "VALIDATION_ERROR"
+  | "INTERNAL_ERROR"
+  | "DATABASE_UNAVAILABLE"
+  | "UNAUTHENTICATED"
+  | "INVALID_CREDENTIALS"
+  | "TOO_MANY_ATTEMPTS";
 
 export interface ErrorBody {
   error: { code: ErrorCode; message: string; details: unknown[] };
