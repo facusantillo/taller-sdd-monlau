@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { type Mock, vi } from "vitest";
 import type { CheckHealth } from "../../application/check-health.js";
 import type { Authenticate } from "../../application/authenticate.js";
+import type { ChangePassword } from "../../application/change-password.js";
 import type { Login } from "../../application/login.js";
 import type { Logout } from "../../application/logout.js";
 import { type AppDependencies, createApp } from "../../api/app.js";
@@ -30,6 +31,7 @@ function unreachable(name: string) {
 export const unreachableLogin: Login = unreachable("login");
 export const unreachableAuthenticate: Authenticate = unreachable("authenticate");
 export const unreachableLogout: Logout = unreachable("logout");
+export const unreachableChangePassword: ChangePassword = unreachable("changePassword");
 
 /**
  * createApp with harmless defaults: a healthy service, a spy logger and
@@ -42,6 +44,7 @@ export function testApp(deps: Partial<AppDependencies> = {}): Express {
     login: unreachableLogin,
     authenticate: unreachableAuthenticate,
     logout: unreachableLogout,
+    changePassword: unreachableChangePassword,
     ...deps,
   });
 }

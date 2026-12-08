@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Login } from "../application/login.js";
 import type { Logout } from "../application/logout.js";
 import { clearSessionCookie, setSessionCookie } from "./cookies.js";
-import { sendError } from "./errors.js";
+import { sendError, sendTooManyAttempts } from "./errors.js";
 import { currentSession } from "./require-session.js";
 import { parseBody, sendValidationError } from "./validation.js";
 
@@ -49,8 +49,7 @@ export function sessionRouter({ login, logout, requireSession }: SessionRouterDe
         sendError(res, 401, "INVALID_CREDENTIALS", "El correo o la contraseña no son correctos.");
         return;
       case "throttled":
-        res.setHeader("Retry-After", String(result.retryAfterSeconds));
-        sendError(res, 429, "TOO_MANY_ATTEMPTS", "Demasiados intentos fallidos. Vuelve a intentarlo más tarde.");
+        sendTooManyAttempts(res, result.retryAfterSeconds);
         return;
     }
   });

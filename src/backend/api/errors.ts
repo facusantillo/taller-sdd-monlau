@@ -12,7 +12,9 @@ export type ErrorCode =
   | "DATABASE_UNAVAILABLE"
   | "UNAUTHENTICATED"
   | "INVALID_CREDENTIALS"
-  | "TOO_MANY_ATTEMPTS";
+  | "TOO_MANY_ATTEMPTS"
+  | "PASSWORD_CHANGE_REQUIRED"
+  | "INVALID_CURRENT_PASSWORD";
 
 export interface ErrorBody {
   error: { code: ErrorCode; message: string; details: unknown[] };
@@ -28,6 +30,12 @@ export function sendError(
 ): void {
   const body: ErrorBody = { error: { code, message, details } };
   res.status(status).json(body);
+}
+
+/** 429 of a failure limit (D-59, D-68), with the seconds left in Retry-After. */
+export function sendTooManyAttempts(res: Response, retryAfterSeconds: number): void {
+  res.setHeader("Retry-After", String(retryAfterSeconds));
+  sendError(res, 429, "TOO_MANY_ATTEMPTS", "Demasiados intentos fallidos. Vuelve a intentarlo más tarde.");
 }
 
 /** Last handler of /api/v1: any method or path that no route handles. */

@@ -4,10 +4,13 @@
 
 import type { AddressInfo } from "node:net";
 import { createAuthenticate } from "./application/authenticate.js";
+import { createChangePassword } from "./application/change-password.js";
 import { createCheckHealth } from "./application/check-health.js";
 import { createLogin } from "./application/login.js";
 import { createLogout } from "./application/logout.js";
 import { createApp } from "./api/app.js";
+import { PASSWORD_CHANGE_LIMITS } from "./domain/accounts.js";
+import { FailureLimiter } from "./domain/failure-limiter.js";
 import { LoginThrottle } from "./domain/login-throttle.js";
 import { SystemClock } from "./infrastructure/clock/system-clock.js";
 import { loadConfig, loadOrReport } from "./infrastructure/config/load-config.js";
@@ -45,6 +48,12 @@ if (!config) {
     }),
     authenticate: createAuthenticate({ accounts, sessions, tokens, clock }),
     logout: createLogout({ sessions }),
+    changePassword: createChangePassword({
+      accounts,
+      hasher,
+      // Its own limit, in the memory of this process like the login one (D-68).
+      limiter: new FailureLimiter(clock, PASSWORD_CHANGE_LIMITS),
+    }),
     logger: console,
     webDistDir: config.webDistDir,
   });
