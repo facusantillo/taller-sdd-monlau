@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Estado | Aprobado |
-| Fecha | 2026-12-08 |
+| Fecha | 2026-12-08 (actualizado 2026-12-08: sub-issues de los changes) |
 | Solución | [02-solution.md](02-solution.md) |
 
 ## 1. Progreso
@@ -11,14 +11,14 @@
 | Slice | Issue | Changes | Estado | Archivado |
 |---|---|---|---|---|
 | S-01 | #8 | `add-project-bootstrap` (#19), `add-installation-and-login` (#20), `add-password-change` (#21) | En curso | `add-project-bootstrap`: 2026-12-08 |
-| S-02 | #9 | `add-expense-registration`, `add-my-expenses-list` | Pendiente | — |
-| S-03 | #10 | `add-pending-expense-correction` | Pendiente | — |
-| S-04 | #11 | `add-expense-decisions`, `add-pending-review-list` | Pendiente | — |
-| S-05 | #12 | `add-account-management`, `add-password-reset` | Pendiente | — |
-| S-06 | #13 | `add-decision-reversal` | Pendiente | — |
-| S-07 | #14 | `add-period-close` | Pendiente | — |
-| S-08 | #15 | `add-period-export` | Pendiente | — |
-| S-09 | #16 | `add-period-totals` | Pendiente | — |
+| S-02 | #9 | `add-expense-registration` (#22), `add-my-expenses-list` (#23) | Pendiente | — |
+| S-03 | #10 | `add-pending-expense-correction` (#24) | Pendiente | — |
+| S-04 | #11 | `add-expense-decisions` (#25), `add-pending-review-list` (#26) | Pendiente | — |
+| S-05 | #12 | `add-account-management` (#27), `add-password-reset` (#28) | Pendiente | — |
+| S-06 | #13 | `add-decision-reversal` (#29) | Pendiente | — |
+| S-07 | #14 | `add-period-close` (#30) | Pendiente | — |
+| S-08 | #15 | `add-period-export` (#31) | Pendiente | — |
+| S-09 | #16 | `add-period-totals` (#32) | Pendiente | — |
 
 ## 2. Mapa de slices
 
@@ -69,7 +69,7 @@ RF-24 (todas las pantallas en el móvil y en el escritorio) se reparte entre tod
 | Requisitos | RF-23; RF-18 (inicio y cierre de sesión; la parte de cuentas desactivadas se prueba en S-05); RF-19; RF-24 (pantallas de acceso y cambio de contraseña). |
 | Decisiones | D-22, D-27, D-28 (fijar el mes de inicio), D-29 (zona horaria configurada), D-30, D-37, D-38, D-39, D-40 |
 | Depende de | Ninguno |
-| Changes previstos | `add-project-bootstrap`, `add-installation-and-login`, `add-password-change` |
+| Changes previstos | `add-project-bootstrap` (#19), `add-installation-and-login` (#20), `add-password-change` (#21) |
 
 **Gate del slice** (además del gate común de `02-solution.md`):
 
@@ -89,7 +89,7 @@ RF-24 (todas las pantallas en el móvil y en el escritorio) se reparte entre tod
 | Requisitos | RF-01; RF-02; RF-03 (asignación con el mes de inicio; los meses cerrados por cierre llegan en S-07); RF-09 (quién lo apuntó y cuándo); RF-10; RF-12 (gasto ajeno como `404` para un miembro); RF-24 (formulario de alta en un paso con la fecha de hoy y lista propia). |
 | Decisiones | D-06, D-07, D-08, D-09, D-11, D-12, D-21, D-28, D-29, D-32, D-33 (evento `CREATED`), D-37, D-41 |
 | Depende de | S-01 |
-| Changes previstos | `add-expense-registration`, `add-my-expenses-list` |
+| Changes previstos | `add-expense-registration` (#22), `add-my-expenses-list` (#23) |
 
 **Gate del slice:**
 
@@ -107,7 +107,7 @@ RF-24 (todas las pantallas en el móvil y en el escritorio) se reparte entre tod
 | Requisitos | RF-04; RF-05 (el rechazo por periodo cerrado llega en S-07). |
 | Decisiones | D-11, D-13, D-34, D-36 |
 | Depende de | S-02 |
-| Changes previstos | `add-pending-expense-correction` |
+| Changes previstos | `add-pending-expense-correction` (#24) |
 
 **Gate del slice:**
 
@@ -125,7 +125,7 @@ RF-24 (todas las pantallas en el móvil y en el escritorio) se reparte entre tod
 | Requisitos | RF-06; RF-07; RF-09 (decisiones en el historial); RF-11; RF-12 (operaciones de responsable con rol de miembro como `403`). |
 | Decisiones | D-05, D-12, D-16, D-19, D-20, D-33, D-36, D-37, D-41 |
 | Depende de | S-02 |
-| Changes previstos | `add-expense-decisions`, `add-pending-review-list` |
+| Changes previstos | `add-expense-decisions` (#25), `add-pending-review-list` (#26) |
 
 **Gate del slice:**
 
@@ -143,7 +143,7 @@ RF-24 (todas las pantallas en el móvil y en el escritorio) se reparte entre tod
 | Requisitos | RF-18 (las cuentas desactivadas no entran); RF-20; RF-21; RF-22. |
 | Decisiones | D-19, D-20, D-22, D-23, D-27, D-30, D-40 |
 | Depende de | S-01 |
-| Changes previstos | `add-account-management`, `add-password-reset` |
+| Changes previstos | `add-account-management` (#27), `add-password-reset` (#28) |
 
 **Gate del slice:**
 
@@ -161,7 +161,7 @@ RF-24 (todas las pantallas en el móvil y en el escritorio) se reparte entre tod
 | Requisitos | RF-08 (el rechazo por periodo cerrado llega en S-07); RF-09 (reversiones en el historial). |
 | Decisiones | D-14, D-16, D-20, D-33, D-36 |
 | Depende de | S-04 |
-| Changes previstos | `add-decision-reversal` |
+| Changes previstos | `add-decision-reversal` (#29) |
 
 **Gate del slice:**
 
@@ -178,7 +178,7 @@ RF-24 (todas las pantallas en el móvil y en el escritorio) se reparte entre tod
 | Requisitos | RF-13; RF-14; RF-03 (asignación al primer mes abierto cuando el mes de la fecha está cerrado); RF-04, RF-05, RF-06, RF-07 y RF-08 (rechazo con `409 PERIOD_CLOSED`). |
 | Decisiones | D-10, D-11, D-15, D-26, D-29, D-35, D-36 |
 | Depende de | S-03, S-06 |
-| Changes previstos | `add-period-close` |
+| Changes previstos | `add-period-close` (#30) |
 
 **Gate del slice:**
 
@@ -196,7 +196,7 @@ RF-24 (todas las pantallas en el móvil y en el escritorio) se reparte entre tod
 | Requisitos | RF-15 |
 | Decisiones | D-17, D-31, D-32 |
 | Depende de | S-07 |
-| Changes previstos | `add-period-export` |
+| Changes previstos | `add-period-export` (#31) |
 
 **Gate del slice:**
 
@@ -215,7 +215,7 @@ RF-24 (todas las pantallas en el móvil y en el escritorio) se reparte entre tod
 | Requisitos | RF-16; RF-17 |
 | Decisiones | D-18, D-21, D-32 |
 | Depende de | S-04 |
-| Changes previstos | `add-period-totals` |
+| Changes previstos | `add-period-totals` (#32) |
 
 **Gate del slice:**
 
