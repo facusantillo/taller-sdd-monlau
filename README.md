@@ -112,6 +112,17 @@ Necesitas, además de lo anterior, Docker con `docker compose` para la base de d
    - Arranca la API (http://localhost:3000) y la interfaz (http://localhost:5173, que reenvía `/api` a la API), las dos con recarga en caliente. Cada línea de salida lleva el prefijo `[api]` o `[web]`, y un solo Ctrl+C para las dos.
    - Si falta el `.env`, si Docker no está arrancado o si falla una migración, se para y te dice qué hacer.
 
+3. La primera vez, haz la instalación: crea los dos primeros responsables, cada uno con una contraseña temporal que tendrá que cambiar al entrar por primera vez, y fija el mes de inicio. Mientras no la hagas, `npm run dev` te lo recuerda al arrancar, pero no la hace por ti.
+
+   - En tu `.env`, descomenta y rellena las variables `SETUP_*` de `.env.example`: nombre, correo y contraseña temporal (al menos 12 caracteres) de cada responsable y, si quieres, el mes de inicio (`SETUP_START_MONTH`, el mes en curso o el anterior; por defecto, el mes en curso).
+   - Ejecuta, con la base de datos levantada:
+
+     ```bash
+     npm run setup
+     ```
+
+   - Al terminar, borra del `.env` las dos contraseñas temporales. El comando se niega a ejecutarse si ya existe alguna cuenta, así que no se puede repetir por error. `npm run setup -- --check` solo dice si la instalación está hecha.
+
 Si prefieres los pasos por separado, por ejemplo para arrancar solo una de las dos partes:
 
 ```bash
@@ -133,7 +144,7 @@ Pruebas del producto:
 
 ```bash
 npm test                  # unitarias, de endpoints, de proceso y de componentes (sin base de datos)
-npm run test:integration  # contra PostgreSQL; lee DATABASE_URL del .env
+npm run test:integration  # contra PostgreSQL; lee DATABASE_URL del .env y usa un esquema propio, sin tocar tus datos
 npm run typecheck
 ```
 

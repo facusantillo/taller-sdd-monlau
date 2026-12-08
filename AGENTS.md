@@ -42,10 +42,11 @@ Run everything from the repository root. Do not invent commands that are not lis
 
 - `npm run check`: harness tests, skills in sync, pinned dependencies, layer rules, failures with prevention, OpenSpec validation (the same checks CI runs).
 - Product (code under `src/backend` and `src/frontend`, one npm workspace each):
-  - `npm run dev`: the normal way to start development (`scripts/dev.mjs`). It brings the database up and waits for its healthcheck, generates the Prisma client, applies pending migrations (`migrate deploy`, never creates one), then runs the API and the interface with hot reload, prefixed `[api]`/`[web]`. One Ctrl+C stops both. It fails clearly without `.env`, without Docker or on a failed migration.
+  - `npm run dev`: the normal way to start development (`scripts/dev.mjs`). It brings the database up and waits for its healthcheck, generates the Prisma client, applies pending migrations (`migrate deploy`, never creates one), warns if the installation is pending (never runs it), then runs the API and the interface with hot reload, prefixed `[api]`/`[web]`. One Ctrl+C stops both. It fails clearly without `.env`, without Docker or on a failed migration.
   - `npm run db:generate`: generate the Prisma client. Run it after `npm ci` and after every schema change; the build and the tests need it.
   - `npm test`: unit, endpoint, process and component tests (no database).
-  - `npm run test:integration`: tests against PostgreSQL; need `DATABASE_URL`.
+  - `npm run test:integration`: tests against PostgreSQL; need `DATABASE_URL`. Each run migrates and uses its own schema `it_<timestamp>` and drops it, never touching the data of `DATABASE_URL`.
+  - `npm run setup`: the installation. Creates the two first managers (temporary password) and the start month from the `SETUP_*` variables of the root `.env` (see `.env.example`); refuses if any account exists. `npm run setup -- --check` only says whether it is done (exit 0 done, 3 pending). The person runs the real installation: agents never write `.env`.
   - `npm run typecheck`, `npm run build`, `npm start` (production: the API serves the built interface).
   - `npm run dev:api` and `npm run dev:web`: backend or frontend alone in development, when the database is already up.
   - `npm run db:up` (PostgreSQL with docker-compose), `npm run db:migrate` (apply migrations), `npm run db:migrate:dev -- --name <name>` (create a migration; never edit one by hand).

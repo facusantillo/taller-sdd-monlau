@@ -26,6 +26,23 @@ export class ConfigError extends Error {
   }
 }
 
+/**
+ * Runs a configuration loader for an entry point (main.ts, setup.ts). On
+ * ConfigError it writes the message, which names variables and never values,
+ * and returns undefined so the caller exits with code 1.
+ */
+export function loadOrReport<T>(loader: () => T, report: (message: string) => void = console.error): T | undefined {
+  try {
+    return loader();
+  } catch (err) {
+    if (err instanceof ConfigError) {
+      report(err.message);
+      return undefined;
+    }
+    throw err;
+  }
+}
+
 const DEFAULT_TIMEZONE = "Europe/Madrid";
 const DEFAULT_PORT = 3000;
 

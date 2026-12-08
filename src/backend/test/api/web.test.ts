@@ -3,8 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApp } from "../../api/app.js";
-import { healthy, spyLogger } from "./support.js";
+import { healthy, spyLogger, testApp } from "./support.js";
 
 const INDEX = '<!doctype html><html lang="es"><body><div id="root"></div></body></html>';
 const SCRIPT = 'console.log("app");';
@@ -23,7 +22,7 @@ describe("Interfaz servida desde el mismo origen", () => {
     rmSync(webDistDir, { recursive: true, force: true });
   });
 
-  const app = () => createApp({ checkHealth: healthy, logger: spyLogger(), webDistDir });
+  const app = () => testApp({ checkHealth: healthy, logger: spyLogger(), webDistDir });
 
   it("Abrir la aplicación: / responde 200 con la página HTML de la interfaz", async () => {
     const res = await request(app()).get("/");
@@ -65,7 +64,7 @@ describe("Interfaz servida desde el mismo origen", () => {
   });
 
   it("sin webDistDir no se sirve ninguna interfaz", async () => {
-    const res = await request(createApp({ checkHealth: healthy, logger: spyLogger() })).get("/");
+    const res = await request(testApp({ checkHealth: healthy, logger: spyLogger() })).get("/");
 
     expect(res.status).toBe(404);
     expect(res.text).not.toContain('<div id="root">');

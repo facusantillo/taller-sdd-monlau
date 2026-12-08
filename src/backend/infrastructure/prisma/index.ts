@@ -8,9 +8,17 @@ import { PrismaClient } from "./generated/client.js";
  */
 const CONNECTION_TIMEOUT_MS = 3_000;
 
+export interface PrismaClientOptions {
+  /** PostgreSQL schema for the generated queries. Only the integration tests set it (D-63). */
+  schema?: string;
+}
+
 /** Prisma client over PostgreSQL through the driver adapter Prisma 7 requires (D-47). */
-export function createPrismaClient(databaseUrl: string): PrismaClient {
-  const adapter = new PrismaPg({ connectionString: databaseUrl, connectionTimeoutMillis: CONNECTION_TIMEOUT_MS });
+export function createPrismaClient(databaseUrl: string, options: PrismaClientOptions = {}): PrismaClient {
+  const adapter = new PrismaPg(
+    { connectionString: databaseUrl, connectionTimeoutMillis: CONNECTION_TIMEOUT_MS },
+    options.schema ? { schema: options.schema } : undefined,
+  );
   return new PrismaClient({ adapter });
 }
 

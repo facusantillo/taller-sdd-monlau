@@ -11,7 +11,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { prepare, createLinePrefixer, startServices, MESSAGES } from "./dev.mjs";
+import { prepare, createLinePrefixer, startServices, installationNotice, MESSAGES } from "./dev.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const NPM = ["node", "npm-cli.js"];
@@ -76,14 +76,69 @@ test("if the database does not become healthy, nothing else runs", async () => {
   assert.equal(calls.at(-1), "docker compose up -d --wait db");
 });
 
-test("the steps run in order: .env, Docker, database, Prisma client, migrations", async () => {
+test("the steps run in order: .env, Docker, database, Prisma client, migrations, installation check", async () => {
   const { calls } = await prep();
   assert.deepEqual(calls, [
     "docker info",
     "docker compose up -d --wait db",
     "node npm-cli.js run db:generate",
     "node npm-cli.js run db:migrate",
+    "node npm-cli.js run setup -- --check",
   ]);
+});
+
+// Step 6: pending installation notice (D-61). It warns, never installs.
+
+const CHECK = "node npm-cli.js run setup -- --check";
+
+test("Instalación pendiente: exit 3 gives the notice naming npm run setup and the SETUP_ variables, and dev goes on", async () => {
+  const { result } = await prep({ results: { [CHECK]: { code: 3 } } });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.notices, [MESSAGES.installPending]);
+  assert.match(MESSAGES.installPending, /npm run setup/);
+  assert.match(MESSAGES.installPending, /SETUP_/);
+  assert.match(MESSAGES.installPending, /\.env\.example/);
+});
+
+test("Instalación hecha: exit 0 gives no notice", async () => {
+  const { result } = await prep({ results: { [CHECK]: { code: 0 } } });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.notices, []);
+});
+
+test("No se puede comprobar: any other exit gives the check-failed notice, and dev goes on", async () => {
+  for (const failure of [{ code: 1 }, { code: null, error: new Error("spawn failed") }]) {
+    const { result } = await prep({ results: { [CHECK]: failure } });
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.notices, [MESSAGES.installCheckFailed]);
+  }
+  assert.match(MESSAGES.installCheckFailed, /No se ha podido comprobar/);
+});
+
+test("dev only checks the installation: it never runs npm run setup without --check", async () => {
+  for (const code of [0, 1, 3]) {
+    const { calls } = await prep({ results: { [CHECK]: { code } } });
+    const setupCalls = calls.filter((c) => c.includes("run setup"));
+    assert.deepEqual(setupCalls, [CHECK]);
+  }
+  const source = readFileSync(resolve(root, "scripts/dev.mjs"), "utf8");
+  assert.doesNotMatch(source, /"run", "setup"(?!, "--", "--check")/);
+});
+
+test("the installation check runs quietly, with its own output hidden", async () => {
+  const seen = [];
+  const run = async (command, args, options) => {
+    seen.push({ line: [command, ...args].join(" "), options });
+    return { code: 0 };
+  };
+  const notices = await installationNotice({ npm: NPM, run });
+  assert.deepEqual(notices, []);
+  assert.deepEqual(seen, [{ line: CHECK, options: { quiet: true } }]);
+});
+
+test("if a migration fails, the installation is not checked", async () => {
+  const { calls } = await prep({ results: { "node npm-cli.js run db:migrate": { code: 1 } } });
+  assert.ok(!calls.includes(CHECK));
 });
 
 test("a failed migration stops with a clear message", async () => {

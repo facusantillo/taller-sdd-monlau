@@ -7,7 +7,9 @@
 //   4. the Prisma client is generated
 //   5. pending migrations are applied with `prisma migrate deploy` (db:migrate):
 //      it applies what exists and never generates a migration
-//   6. pre-start notices (empty for now, see below)
+//   6. pre-start notices: if no account exists yet (`npm run setup -- --check`
+//      exits with 3), a notice explains how to do the installation. It warns
+//      and goes on; it never runs the installation (D-61)
 //   7. the API (tsx watch) and the interface (Vite) start in parallel, with hot
 //      reload, every output line prefixed with [api] or [web]. One Ctrl+C stops
 //      both; if one stops on its own, the other is stopped too.
@@ -37,13 +39,24 @@ export const MESSAGES = {
   migrateFailed:
     "Ha fallado una migración (prisma migrate deploy). Revisa el error de arriba. " +
     "npm run dev solo aplica las migraciones que existen; no crea ninguna.",
+  installPending:
+    "La instalación está pendiente: todavía no hay ninguna cuenta. Para crear los dos primeros " +
+    "responsables, define las variables SETUP_* en tu .env (míralas en .env.example) y ejecuta " +
+    "npm run setup en otra terminal. npm run dev no la hace por ti.",
+  installCheckFailed:
+    "No se ha podido comprobar si la instalación está hecha (npm run setup -- --check). Sigo arrancando.",
 };
+
+// Exit codes of `npm run setup -- --check` (src/backend/setup.ts).
+const SETUP_CHECK_DONE = 0;
+const SETUP_CHECK_PENDING = 3;
 
 const fail = (message) => ({ ok: false, message });
 
 /**
- * Steps 1 to 5. `run(command, args, options)` resolves to { code, error? }.
- * Returns { ok: true } or { ok: false, message } at the first failing step.
+ * Steps 1 to 6. `run(command, args, options)` resolves to { code, error? }.
+ * Returns { ok: true, notices } or { ok: false, message } at the first failing
+ * step. Step 6 never fails: it only adds notices.
  */
 export async function prepare({ root, npm, exists, run, log }) {
   if (!exists(resolve(root, ".env"))) return fail(MESSAGES.noEnv);
@@ -62,13 +75,21 @@ export async function prepare({ root, npm, exists, run, log }) {
   log("Aplicando las migraciones pendientes…");
   if ((await run(npm[0], [...npm.slice(1), "run", "db:migrate"])).code !== 0) return fail(MESSAGES.migrateFailed);
 
-  return { ok: true };
+  log("Comprobando si la instalación está hecha…");
+  return { ok: true, notices: await installationNotice({ npm, run }) };
 }
 
-// Step 6: notices shown before the servers start. add-installation-and-login
-// adds here the warning that the installation (the two managers) is still
-// pending; it warns, it never runs the installation (D-54).
-const PRE_START_NOTICES = [];
+/**
+ * Step 6: whether the installation (the two first managers) is still pending.
+ * Runs only the check mode of the installation command, with its output
+ * hidden; it never runs the installation itself (D-61).
+ */
+export async function installationNotice({ npm, run }) {
+  const { code } = await run(npm[0], [...npm.slice(1), "run", "setup", "--", "--check"], { quiet: true });
+  if (code === SETUP_CHECK_DONE) return [];
+  if (code === SETUP_CHECK_PENDING) return [MESSAGES.installPending];
+  return [MESSAGES.installCheckFailed];
+}
 
 /** Writes `prefix + line` for every complete line; flush() writes the rest. */
 export function createLinePrefixer(prefix, write) {
@@ -198,7 +219,7 @@ async function main() {
     process.stderr.write(`[dev] ${ready.message}\n`);
     return 1;
   }
-  for (const notice of PRE_START_NOTICES) log(notice);
+  for (const notice of ready.notices) log(notice);
 
   log("Arrancando la API y la interfaz (Ctrl+C para parar las dos)…");
   const services = startServices(

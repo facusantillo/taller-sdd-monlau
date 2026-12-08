@@ -1,11 +1,10 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { createApp } from "../../api/app.js";
-import { healthy, INTERNAL_DETAILS, spyLogger, unavailable } from "./support.js";
+import { healthy, INTERNAL_DETAILS, spyLogger, testApp, unavailable } from "./support.js";
 
 describe("GET /api/v1/health", () => {
   it("Servicio y base de datos disponibles: 200 con { status: ok } y nada más, sin sesión", async () => {
-    const app = createApp({ checkHealth: healthy, logger: spyLogger() });
+    const app = testApp({ checkHealth: healthy, logger: spyLogger() });
 
     const res = await request(app).get("/api/v1/health");
 
@@ -15,7 +14,7 @@ describe("GET /api/v1/health", () => {
   });
 
   it("Base de datos caída: 503 DATABASE_UNAVAILABLE con el formato común y sin detalles internos", async () => {
-    const app = createApp({ checkHealth: unavailable, logger: spyLogger() });
+    const app = testApp({ checkHealth: unavailable, logger: spyLogger() });
 
     const res = await request(app).get("/api/v1/health");
 

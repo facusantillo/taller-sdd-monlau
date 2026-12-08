@@ -1,0 +1,58 @@
+import { createAuthenticate } from "../../application/authenticate.js";
+import { createLogin } from "../../application/login.js";
+import { createLogout } from "../../application/logout.js";
+import type { Account } from "../../domain/accounts.js";
+import { LoginThrottle } from "../../domain/login-throttle.js";
+import { ScryptPasswordHasher, TEST_SCRYPT_PARAMS } from "../../infrastructure/security/scrypt-password-hasher.js";
+import { RandomSessionTokens } from "../../infrastructure/security/session-tokens.js";
+import { FixedClock } from "../support/fixed-clock.js";
+import {
+  InMemoryAccountRepository,
+  InMemorySessionRepository,
+  InMemoryStore,
+} from "../support/in-memory-repositories.js";
+import { testApp } from "./support.js";
+
+/**
+ * The real account services over in-memory repositories, a fixed clock and the
+ * real session tokens, for the endpoint tests of the session routes.
+ */
+export async function authHarness() {
+  const store = new InMemoryStore();
+  const clock = new FixedClock("2026-12-08T10:00:00Z");
+  const hasher = new ScryptPasswordHasher(TEST_SCRYPT_PARAMS);
+  const tokens = new RandomSessionTokens();
+  const throttle = new LoginThrottle(clock);
+  const accounts = new InMemoryAccountRepository(store);
+  const sessions = new InMemorySessionRepository(store);
+
+  const login = createLogin({
+    accounts,
+    sessions,
+    tokens,
+    hasher,
+    throttle,
+    clock,
+    dummyHash: await hasher.hash("contraseña-ficticia"),
+  });
+
+  const authenticate = createAuthenticate({ accounts, sessions, tokens, clock });
+  const logout = createLogout({ sessions });
+
+  return {
+    store,
+    clock,
+    tokens,
+    app: () => testApp({ login, authenticate, logout }),
+    async addAccount(email: string, password: string, extra: Partial<Account> = {}): Promise<Account> {
+      return store.addAccount({ email, passwordHash: await hasher.hash(password), ...extra });
+    },
+  };
+}
+
+/** The value of the session cookie in a response, if it set one. */
+export function sessionCookie(setCookie: string[] | string | undefined): string | undefined {
+  const headers = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];
+  const header = headers.find((h) => h.startsWith("session="));
+  return header?.split(";")[0]?.slice("session=".length);
+}
