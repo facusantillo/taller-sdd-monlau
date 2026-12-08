@@ -118,7 +118,7 @@ Las rutas de este grupo son relativas a `src/frontend/`, y sus tests van en `src
   - `test`, `test:integration`.
 
   Verificar: cada comando se ejecuta desde la raíz con el resultado esperado.
-- [ ] 9.2 Añadir el job `product` a `.github/workflows/ci.yml` (D-51):
+- [x] 9.2 Añadir el job `product` a `.github/workflows/ci.yml` (D-51):
   - Servicio `postgres:16` con credenciales de prueba declaradas en el job.
   - `npm ci --ignore-scripts` y, después, `db:generate`, `typecheck`, `build`, `db:migrate`, `test` y `test:integration`.
   - Mismas actions fijadas por SHA y `permissions: contents: read`.

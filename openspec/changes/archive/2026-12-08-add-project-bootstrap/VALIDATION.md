@@ -43,7 +43,7 @@ Gate común de `02-solution.md` y la parte de S-01 que cubre este change.
 
 | Id | Comprobación | Resultado | Evidencia |
 |---|---|---|---|
-| G-01 | `npm run check` pasa en local y en CI. | Local: pasa. CI: pendiente de la PR. | `npm run check` en verde: 125 tests del harness, skills sincronizados, dependencias fijadas, capas y OpenSpec válido. El check de CI se verá en la PR. |
+| G-01 | `npm run check` pasa en local y en CI. | Pasa | En local, `npm run check` en verde: 171 tests del harness, skills sincronizados, dependencias fijadas, capas y OpenSpec válido. En CI, PR #33 (ejecución 48149025108, commit `32224aa`): «Harness checks» y «Dependency review» en verde. |
 | G-02 | Cada escenario tiene un test que primero falló y después pasó. | Pasa, con una desviación y un escenario manual. | Tabla de la sección 2. Excepciones: «Una ruta de la API desconocida no devuelve la interfaz» nació en verde (sección 6); «Móvil y escritorio» es manual (8.4). |
 | G-03 | Reglas de capas. | Pasa | Automático: `npm run check:layers` en verde (28 tests del script). Revisión del diff: `domain/health.ts` no importa nada; `application/check-health.ts` solo importa `domain`; `api/` importa `express` y `application`, nunca `infrastructure` ni `@prisma`; `infrastructure/` importa `domain` y Prisma; `main.ts` es la raíz de composición. |
 | G-04 | Permisos de cada endpoint nuevo. | No aplica | El único endpoint nuevo, `GET /api/v1/health`, es público por la spec y todavía no existen sesiones ni roles (llegan en `add-installation-and-login`). |
@@ -52,7 +52,7 @@ Gate común de `02-solution.md` y la parte de S-01 que cubre este change.
 | G-07 | Historial y conflictos `409`. | No aplica | El change no escribe historial ni transiciones. |
 | G-08 | Migraciones generadas y aplicadas desde cero. | No aplica | El esquema no tiene modelos, así que no hay ninguna migración. `npm run db:migrate` contra la base vacía responde «No pending migrations to apply.». |
 | G-09 | `VALIDATION.md` firmado. | Pendiente de la persona | Sección 9. |
-| S-01-G4 (parcial) | Comandos de producto (arrancar, testear, migrar) que existen, están documentados en `AGENTS.md`, y CI ejecuta los tests de producto. | Arrancar, testear y migrar: pasa en local. CI: pendiente de la PR. Instalar: fuera de este change. | Comandos en el `package.json` raíz, ejecutados desde la raíz tal como están escritos (`dev`, `db:generate`, `db:migrate`, `typecheck`, `build`, `start`, `test`, `test:integration`; `dev:api` y `dev:web` en la tarea 9.1). `npm run dev` arranca todo con un solo comando (D-54; sección 5). Documentados en `AGENTS.md` (*Commands*) y `README.md` (*Levantar la app*). Job `product` en `.github/workflows/ci.yml` con YAML válido; falta verlo en verde. El comando de instalación llega en `add-installation-and-login`. |
+| S-01-G4 (parcial) | Comandos de producto (arrancar, testear, migrar) que existen, están documentados en `AGENTS.md`, y CI ejecuta los tests de producto. | Arrancar, testear y migrar: pasa en local y en CI. Instalar: fuera de este change. | Comandos en el `package.json` raíz, ejecutados desde la raíz tal como están escritos (`dev`, `db:generate`, `db:migrate`, `typecheck`, `build`, `start`, `test`, `test:integration`; `dev:api` y `dev:web` en la tarea 9.1). `npm run dev` arranca todo con un solo comando (D-54; sección 5). Documentados en `AGENTS.md` (*Commands*) y `README.md` (*Levantar la app*). Job `product` («Product build and tests») en verde en la PR #33 (ejecución 48149025108, 42 s): `db:generate`, `typecheck`, `build`, `db:migrate`, `test` y `test:integration` contra el PostgreSQL 16 del job. El comando de instalación llega en `add-installation-and-login`. |
 
 ## 4. Hallazgos
 
@@ -111,7 +111,7 @@ Gate común de `02-solution.md` y la parte de S-01 que cubre este change.
 - `npm run dev`:
   - El agente no puede pulsar Ctrl+C en una terminal. Parar con Ctrl+C está cubierto por el test con procesos simulados, y lo comprobó la persona en su terminal (tarea `[MANUAL]` 11.5, marcada por ella).
   - Los caminos de error (sin `.env`, Docker no instalado o no arrancado, base de datos que no llega a sana, migración fallida) solo están cubiertos por tests. Reproducirlos en vivo exigía quitar el `.env` de la persona o parar Docker. El caso de ejecutarlo sin npm sí se ejecutó de verdad (test de proceso).
-- El job `product` del CI no se ha ejecutado todavía: la tarea 9.2 queda abierta hasta verlo en verde en la PR.
+- El job «SDD gate» falló en la primera ejecución de la PR #33, como estaba previsto: el change aún no estaba archivado. Debe pasar con el push que incluye el archivo.
 - Los dos escenarios de fallos inesperados solo están cubiertos por tests, porque el servidor real no tiene forma de provocar un error no previsto.
 
 ## 8. Estado en que queda el entorno
