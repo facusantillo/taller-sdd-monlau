@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../app/App";
-import { TEMPORARY_PASSWORD } from "./passwords";
+import { NEW_PASSWORD, TEMPORARY_PASSWORD } from "./passwords";
 
 const UNAVAILABLE = "El servicio no está disponible. Inténtalo de nuevo en unos minutos.";
 const PROFILE = { id: "u1", name: "Ana López", email: "ana@ejemplo.es", role: "MANAGER", mustChangePassword: false };
@@ -122,6 +122,146 @@ describe("Sesión en la interfaz", () => {
     expect(await screen.findByRole("heading", { name: "Hola, Ana López" })).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+
+    expect(await screen.findByRole("heading", { name: "Iniciar sesión" })).toBeTruthy();
+  });
+});
+
+describe("Cambio de contraseña en la interfaz", () => {
+  const TEMPORARY_PROFILE = { ...PROFILE, mustChangePassword: true };
+  const TEMPORARY_NOTICE = "Tu contraseña es temporal. Para seguir, elige una nueva de al menos 12 caracteres.";
+  const CHANGED = "Tu contraseña se ha cambiado.";
+
+  async function changeTo(user: ReturnType<typeof userEvent.setup>, current: string, next: string) {
+    await user.type(await screen.findByLabelText("Contraseña actual"), current);
+    await user.type(screen.getByLabelText("Nueva contraseña"), next);
+    await user.type(screen.getByLabelText("Repite la nueva contraseña"), next);
+    await user.click(screen.getByRole("button", { name: "Cambiar contraseña" }));
+  }
+
+  it("Entrar con contraseña temporal: muestra la pantalla de cambio obligatorio, no la de inicio", async () => {
+    vi.stubGlobal(
+      "fetch",
+      routes({
+        "GET /api/v1/health": healthOk,
+        "GET /api/v1/me": () => jsonResponse(401, errorBody("UNAUTHENTICATED")),
+        "POST /api/v1/session": () => jsonResponse(200, TEMPORARY_PROFILE),
+      }),
+    );
+    const user = userEvent.setup();
+
+    render(<App />);
+    await user.type(await screen.findByLabelText("Correo"), "ana@ejemplo.es");
+    await user.type(screen.getByLabelText("Contraseña"), TEMPORARY_PASSWORD);
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(await screen.findByText(TEMPORARY_NOTICE)).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Hola, Ana López" })).toBeNull();
+  });
+
+  it("Cambio obligatorio al volver con la sesión abierta: sin Cancelar y con Cerrar sesión (Aviso de contraseña temporal)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      routes({ "GET /api/v1/health": healthOk, "GET /api/v1/me": () => jsonResponse(200, TEMPORARY_PROFILE) }),
+    );
+
+    render(<App />);
+
+    expect(await screen.findByText(TEMPORARY_NOTICE)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Cambiar contraseña" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Cancelar" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Hola, Ana López" })).toBeNull();
+  });
+
+  it("Cerrar sesión desde el cambio obligatorio: con 204 vuelve a la pantalla de acceso", async () => {
+    vi.stubGlobal(
+      "fetch",
+      routes({
+        "GET /api/v1/health": healthOk,
+        "GET /api/v1/me": () => jsonResponse(200, TEMPORARY_PROFILE),
+        "DELETE /api/v1/session": () => new Response(null, { status: 204 }),
+      }),
+    );
+    const user = userEvent.setup();
+
+    render(<App />);
+    expect(await screen.findByText(TEMPORARY_NOTICE)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+
+    expect(await screen.findByRole("heading", { name: "Iniciar sesión" })).toBeTruthy();
+  });
+
+  it("Cambio correcto desde el obligatorio: va al inicio con el aviso de contraseña cambiada", async () => {
+    vi.stubGlobal(
+      "fetch",
+      routes({
+        "GET /api/v1/health": healthOk,
+        "GET /api/v1/me": () => jsonResponse(200, TEMPORARY_PROFILE),
+        "PUT /api/v1/me/password": () => new Response(null, { status: 204 }),
+      }),
+    );
+    const user = userEvent.setup();
+
+    render(<App />);
+    await changeTo(user, TEMPORARY_PASSWORD, NEW_PASSWORD);
+
+    expect(await screen.findByRole("heading", { name: "Hola, Ana López" })).toBeTruthy();
+    expect(screen.getByText(CHANGED)).toBeTruthy();
+    expect(screen.queryByText(/contraseña es temporal/)).toBeNull();
+  });
+
+  it("Cambio voluntario desde el inicio y Cancelar: vuelve al inicio sin llamar a la API", async () => {
+    const fetchMock = routes({ "GET /api/v1/health": healthOk, "GET /api/v1/me": () => jsonResponse(200, PROFILE) });
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Cambiar contraseña" }));
+
+    expect(await screen.findByRole("heading", { name: "Cambiar contraseña" })).toBeTruthy();
+    expect(screen.queryByText(TEMPORARY_NOTICE)).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(await screen.findByRole("heading", { name: "Hola, Ana López" })).toBeTruthy();
+    expect(screen.queryByText(CHANGED)).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("Cambio voluntario correcto: vuelve al inicio con el aviso de contraseña cambiada", async () => {
+    vi.stubGlobal(
+      "fetch",
+      routes({
+        "GET /api/v1/health": healthOk,
+        "GET /api/v1/me": () => jsonResponse(200, PROFILE),
+        "PUT /api/v1/me/password": () => new Response(null, { status: 204 }),
+      }),
+    );
+    const user = userEvent.setup();
+
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Cambiar contraseña" }));
+    await changeTo(user, TEMPORARY_PASSWORD, NEW_PASSWORD);
+
+    expect(await screen.findByRole("heading", { name: "Hola, Ana López" })).toBeTruthy();
+    expect(screen.getByText(CHANGED)).toBeTruthy();
+  });
+
+  it("La sesión había caducado al cambiar: con 401 vuelve a la pantalla de acceso", async () => {
+    vi.stubGlobal(
+      "fetch",
+      routes({
+        "GET /api/v1/health": healthOk,
+        "GET /api/v1/me": () => jsonResponse(200, PROFILE),
+        "PUT /api/v1/me/password": () => jsonResponse(401, errorBody("UNAUTHENTICATED")),
+      }),
+    );
+    const user = userEvent.setup();
+
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Cambiar contraseña" }));
+    await changeTo(user, TEMPORARY_PASSWORD, NEW_PASSWORD);
 
     expect(await screen.findByRole("heading", { name: "Iniciar sesión" })).toBeTruthy();
   });

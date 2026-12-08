@@ -98,4 +98,47 @@ describe("PrismaAccountRepository y PrismaSessionRepository (integración con Po
       await expect(sessions.touch("e".repeat(64), at)).resolves.toBeUndefined();
     });
   });
+
+  describe("cambio de contraseña (D-67)", () => {
+    const at = new Date("2026-12-08T10:00:00.000Z");
+    const keep = "f".repeat(64);
+    const other = "0".repeat(64);
+
+    beforeEach(async () => {
+      await sessions.create({ tokenHash: keep, userId: anaId, createdAt: at, lastSeenAt: at });
+      await sessions.create({ tokenHash: other, userId: anaId, createdAt: at, lastSeenAt: at });
+    });
+
+    it("guarda el hash nuevo y quita la contraseña temporal", async () => {
+      await accounts.changePassword({ userId: anaId, passwordHash: "hash-nuevo", keepTokenHash: keep });
+
+      const ana = await accounts.findById(anaId);
+      expect(ana?.passwordHash).toBe("hash-nuevo");
+      expect(ana?.mustChangePassword).toBe(false);
+    });
+
+    it("borra las demás sesiones de la cuenta y conserva la indicada", async () => {
+      await accounts.changePassword({ userId: anaId, passwordHash: "hash-nuevo", keepTokenHash: keep });
+
+      expect((await prisma.session.findMany()).map((s) => s.tokenHash)).toEqual([keep]);
+    });
+
+    it("no toca las sesiones ni los datos de otras cuentas", async () => {
+      const luis = await prisma.user.create({
+        data: { name: "Luis", email: "luis@ejemplo.es", passwordHash: "hash-luis", role: "MEMBER", mustChangePassword: true },
+      });
+      const luisSession = "1".repeat(64);
+      await sessions.create({ tokenHash: luisSession, userId: luis.id, createdAt: at, lastSeenAt: at });
+
+      await accounts.changePassword({ userId: anaId, passwordHash: "hash-nuevo", keepTokenHash: keep });
+
+      expect((await prisma.session.findMany({ orderBy: { tokenHash: "asc" } })).map((s) => s.tokenHash)).toEqual([
+        luisSession,
+        keep,
+      ]);
+      const luisNow = await accounts.findById(luis.id);
+      expect(luisNow?.passwordHash).toBe("hash-luis");
+      expect(luisNow?.mustChangePassword).toBe(true);
+    });
+  });
 });

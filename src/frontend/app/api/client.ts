@@ -25,6 +25,17 @@ export type LoginResult =
 
 export type LogoutResult = { kind: "ok" } | { kind: "unauthenticated" } | { kind: "unavailable" };
 
+/** Why the API refused a new password: TOO_SHORT and SAME_AS_CURRENT come from its policy (D-66). */
+export type NewPasswordReason = "TOO_SHORT" | "SAME_AS_CURRENT" | "INVALID";
+
+export type ChangePasswordResult =
+  | { kind: "ok" }
+  | { kind: "invalid-new-password"; reason: NewPasswordReason }
+  | { kind: "invalid-current-password" }
+  | { kind: "throttled"; retryAfterSeconds: number }
+  | { kind: "unauthenticated" }
+  | { kind: "unavailable" };
+
 /** The block of the login limit lasts 15 minutes (D-59): used if Retry-After cannot be read. */
 const DEFAULT_RETRY_AFTER_SECONDS = 900;
 
@@ -53,6 +64,12 @@ export async function getProfile(signal?: AbortSignal): Promise<ProfileResult> {
   return { kind: "unavailable" };
 }
 
+/** The seconds of Retry-After, or the length of a whole block if it cannot be read. */
+function retryAfterSeconds(res: Response): number {
+  const seconds = Number(res.headers.get("Retry-After"));
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : DEFAULT_RETRY_AFTER_SECONDS;
+}
+
 /** POST /api/v1/session: logs in; the API sets the session cookie. */
 export async function login(credentials: { email: string; password: string }): Promise<LoginResult> {
   const res = await send("/api/v1/session", {
@@ -62,13 +79,7 @@ export async function login(credentials: { email: string; password: string }): P
   });
   if (res?.status === 200) return { kind: "ok", profile: (await res.json()) as Profile };
   if (res?.status === 400 || res?.status === 401) return { kind: "invalid-credentials" };
-  if (res?.status === 429) {
-    const seconds = Number(res.headers.get("Retry-After"));
-    return {
-      kind: "throttled",
-      retryAfterSeconds: Number.isFinite(seconds) && seconds > 0 ? seconds : DEFAULT_RETRY_AFTER_SECONDS,
-    };
-  }
+  if (res?.status === 429) return { kind: "throttled", retryAfterSeconds: retryAfterSeconds(res) };
   return { kind: "unavailable" };
 }
 
@@ -77,5 +88,31 @@ export async function logout(): Promise<LogoutResult> {
   const res = await send("/api/v1/session", { method: "DELETE", headers: JSON_ACCEPT });
   if (res?.status === 204) return { kind: "ok" };
   if (res?.status === 401) return { kind: "unauthenticated" };
+  return { kind: "unavailable" };
+}
+
+/** The code of the newPassword detail of a 400, or INVALID if there is none or the body cannot be read. */
+async function newPasswordReason(res: Response): Promise<NewPasswordReason> {
+  try {
+    const body = (await res.json()) as { error?: { details?: { field?: string; code?: string }[] } };
+    const code = body.error?.details?.find((d) => d.field === "newPassword")?.code;
+    return code === "TOO_SHORT" || code === "SAME_AS_CURRENT" ? code : "INVALID";
+  } catch {
+    return "INVALID";
+  }
+}
+
+/** PUT /api/v1/me/password: changes the password of the person who owns the session (RF-19). */
+export async function changePassword(passwords: { currentPassword: string; newPassword: string }): Promise<ChangePasswordResult> {
+  const res = await send("/api/v1/me/password", {
+    method: "PUT",
+    headers: { ...JSON_ACCEPT, "Content-Type": "application/json" },
+    body: JSON.stringify(passwords),
+  });
+  if (res?.status === 204) return { kind: "ok" };
+  if (res?.status === 400) return { kind: "invalid-new-password", reason: await newPasswordReason(res) };
+  if (res?.status === 401) return { kind: "unauthenticated" };
+  if (res?.status === 403) return { kind: "invalid-current-password" };
+  if (res?.status === 429) return { kind: "throttled", retryAfterSeconds: retryAfterSeconds(res) };
   return { kind: "unavailable" };
 }

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Account, AccountRepository } from "../../domain/accounts.js";
+import type { Account, AccountRepository, PasswordChange } from "../../domain/accounts.js";
 import type { InstallationRepository, NewManager } from "../../domain/installation.js";
 import type { SessionRecord, SessionRepository, SessionTokens } from "../../domain/sessions.js";
 
@@ -41,6 +41,14 @@ export class InMemoryAccountRepository implements AccountRepository {
 
   async findById(id: string): Promise<Account | null> {
     return this.store.accounts.find((a) => a.id === id) ?? null;
+  }
+
+  async changePassword({ userId, passwordHash, keepTokenHash }: PasswordChange): Promise<void> {
+    const account = this.store.accounts.find((a) => a.id === userId);
+    if (!account) throw new Error(`No existe la cuenta ${userId}`);
+    account.passwordHash = passwordHash;
+    account.mustChangePassword = false;
+    this.store.sessions = this.store.sessions.filter((s) => s.userId !== userId || s.tokenHash === keepTokenHash);
   }
 }
 

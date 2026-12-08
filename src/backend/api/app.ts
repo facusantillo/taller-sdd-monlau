@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import express, { type Express, type RequestHandler } from "express";
 import type { Authenticate } from "../application/authenticate.js";
+import type { ChangePassword } from "../application/change-password.js";
 import type { CheckHealth } from "../application/check-health.js";
 import type { Login } from "../application/login.js";
 import type { Logout } from "../application/logout.js";
@@ -8,6 +9,7 @@ import { errorHandler, notFound } from "./errors.js";
 import { healthRouter } from "./health.js";
 import type { Logger } from "./logger.js";
 import { meRouter } from "./me.js";
+import { mePasswordRouter } from "./me-password.js";
 import { requireSession as createRequireSession } from "./require-session.js";
 import { sessionRouter } from "./session.js";
 
@@ -16,6 +18,7 @@ export interface AppDependencies {
   login: Login;
   authenticate: Authenticate;
   logout: Logout;
+  changePassword: ChangePassword;
   logger: Logger;
   /** Built interface to serve from the same origin as the API (D-30). None in development. */
   webDistDir?: string | undefined;
@@ -25,20 +28,33 @@ export interface AppDependencies {
  * Builds the HTTP application. It receives application services, never
  * infrastructure: main.ts wires the real pieces and the tests pass fakes.
  */
-export function createApp({ checkHealth, login, authenticate, logout, logger, webDistDir }: AppDependencies): Express {
+export function createApp({
+  checkHealth,
+  login,
+  authenticate,
+  logout,
+  changePassword,
+  logger,
+  webDistDir,
+}: AppDependencies): Express {
   const app = express();
   app.disable("x-powered-by");
 
-  // Every route except GET /health and POST /session mounts it (rule 6.6).
+  // Every route except GET /health and POST /session mounts one of these (rule
+  // 6.6). New routes use requireSession, which answers 403
+  // PASSWORD_CHANGE_REQUIRED to a temporary password. Only GET /me,
+  // PUT /me/password and DELETE /session let it through (D-27, D-65).
   const requireSession = createRequireSession(authenticate);
+  const requireSessionAllowingTemporaryPassword = createRequireSession(authenticate, { allowTemporaryPassword: true });
 
   // The API goes first and ends in its own 404, so the interface never
   // answers a path under /api/v1.
   const api = express.Router();
   api.use(express.json());
   api.use(healthRouter(checkHealth));
-  api.use(sessionRouter({ login, logout, requireSession }));
-  api.use(meRouter({ requireSession }));
+  api.use(sessionRouter({ login, logout, requireSession: requireSessionAllowingTemporaryPassword }));
+  api.use(meRouter({ requireSession: requireSessionAllowingTemporaryPassword }));
+  api.use(mePasswordRouter({ changePassword, requireSession: requireSessionAllowingTemporaryPassword }));
   api.use(notFound);
   app.use("/api/v1", api);
 

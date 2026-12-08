@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getProfile, login, logout } from "../app/api/client";
-import { TEMPORARY_PASSWORD } from "./passwords";
+import { changePassword, getProfile, login, logout } from "../app/api/client";
+import { CURRENT_PASSWORD, NEW_PASSWORD, TEMPORARY_PASSWORD } from "./passwords";
 
 // The only place that calls the API turns every answer into a typed result,
 // so the screens never read HTTP codes (D-64).
@@ -111,5 +111,70 @@ describe("logout", () => {
     vi.stubGlobal("fetch", networkError);
 
     expect(await logout()).toEqual({ kind: "unavailable" });
+  });
+});
+
+describe("changePassword", () => {
+  const body = { currentPassword: CURRENT_PASSWORD, newPassword: NEW_PASSWORD };
+  const validationError = (field: string, code: string) => ({
+    error: { code: "VALIDATION_ERROR", message: "mensaje", details: [{ field, code, message: "mensaje" }] },
+  });
+
+  it("204: ok, enviando PUT /api/v1/me/password con las dos contraseñas en JSON", async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect(await changePassword(body)).toEqual({ kind: "ok" });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/me/password",
+      expect.objectContaining({ method: "PUT", body: JSON.stringify(body) }),
+    );
+  });
+
+  it("400: invalid-new-password con el código del detalle de newPassword", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(400, validationError("newPassword", "TOO_SHORT"))));
+    expect(await changePassword(body)).toEqual({ kind: "invalid-new-password", reason: "TOO_SHORT" });
+
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(400, validationError("newPassword", "SAME_AS_CURRENT"))));
+    expect(await changePassword(body)).toEqual({ kind: "invalid-new-password", reason: "SAME_AS_CURRENT" });
+  });
+
+  it("400 con otro detalle o sin cuerpo legible: invalid-new-password con reason INVALID", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(400, validationError("currentPassword", "REQUIRED"))));
+    expect(await changePassword(body)).toEqual({ kind: "invalid-new-password", reason: "INVALID" });
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("no es json", { status: 400 })));
+    expect(await changePassword(body)).toEqual({ kind: "invalid-new-password", reason: "INVALID" });
+  });
+
+  it("401: unauthenticated", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(401, errorBody("UNAUTHENTICATED"))));
+
+    expect(await changePassword(body)).toEqual({ kind: "unauthenticated" });
+  });
+
+  it("403: invalid-current-password", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(403, errorBody("INVALID_CURRENT_PASSWORD"))));
+
+    expect(await changePassword(body)).toEqual({ kind: "invalid-current-password" });
+  });
+
+  it("429: throttled con los segundos de Retry-After, o 900 si no se puede leer", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse(429, errorBody("TOO_MANY_ATTEMPTS"), { "Retry-After": "600" })),
+    );
+    expect(await changePassword(body)).toEqual({ kind: "throttled", retryAfterSeconds: 600 });
+
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(429, errorBody("TOO_MANY_ATTEMPTS"))));
+    expect(await changePassword(body)).toEqual({ kind: "throttled", retryAfterSeconds: 900 });
+  });
+
+  it("500 o fallo de red: unavailable", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(500, errorBody("INTERNAL_ERROR"))));
+    expect(await changePassword(body)).toEqual({ kind: "unavailable" });
+
+    vi.stubGlobal("fetch", networkError);
+    expect(await changePassword(body)).toEqual({ kind: "unavailable" });
   });
 });

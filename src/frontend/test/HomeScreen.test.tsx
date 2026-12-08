@@ -9,10 +9,11 @@ const MANAGER: Profile = {
   name: "Ana López",
   email: "ana@ejemplo.es",
   role: "MANAGER",
-  mustChangePassword: true,
+  mustChangePassword: false,
 };
 const MEMBER: Profile = { id: "u2", name: "Luis Pérez", email: "luis@ejemplo.es", role: "MEMBER", mustChangePassword: false };
-const TEMPORARY = "Tu contraseña es temporal: tendrás que cambiarla antes de seguir.";
+const OLD_TEMPORARY_NOTICE = "Tu contraseña es temporal: tendrás que cambiarla antes de seguir.";
+const CHANGED = "Tu contraseña se ha cambiado.";
 
 function emptyResponse(status: number): Response {
   return new Response(null, { status });
@@ -23,12 +24,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function setup(profile: Profile, fetchMock: ReturnType<typeof vi.fn> = vi.fn()) {
+function setup(profile: Profile, fetchMock: ReturnType<typeof vi.fn> = vi.fn(), notice?: string) {
   vi.stubGlobal("fetch", fetchMock);
   const onLoggedOut = vi.fn();
+  const onChangePassword = vi.fn();
   const user = userEvent.setup();
-  render(<HomeScreen profile={profile} onLoggedOut={onLoggedOut} />);
-  return { onLoggedOut, user, fetchMock };
+  render(<HomeScreen profile={profile} onLoggedOut={onLoggedOut} onChangePassword={onChangePassword} notice={notice} />);
+  return { onLoggedOut, onChangePassword, user, fetchMock };
 }
 
 describe("Pantalla de inicio", () => {
@@ -47,16 +49,33 @@ describe("Pantalla de inicio", () => {
     expect(screen.getByText("Miembro")).toBeTruthy();
   });
 
-  it("Aviso de contraseña temporal: se muestra con mustChangePassword true", () => {
-    setup(MANAGER);
-
-    expect(screen.getByText(TEMPORARY)).toBeTruthy();
-  });
-
-  it("sin contraseña temporal no hay aviso", () => {
+  it("Botón para cambiar la contraseña: se muestra y no hay ningún aviso de contraseña temporal", () => {
     setup(MEMBER);
 
-    expect(screen.queryByText(TEMPORARY)).toBeNull();
+    expect(screen.getByRole("button", { name: "Cambiar contraseña" })).toBeTruthy();
+    expect(screen.queryByText(OLD_TEMPORARY_NOTICE)).toBeNull();
+    expect(screen.queryByText(/contraseña es temporal/)).toBeNull();
+  });
+
+  it("Cambio voluntario desde el inicio: pulsar Cambiar contraseña avisa a quien la usa, sin llamar a la API", async () => {
+    const { user, onChangePassword, fetchMock } = setup(MEMBER);
+
+    await user.click(screen.getByRole("button", { name: "Cambiar contraseña" }));
+
+    expect(onChangePassword).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("muestra el aviso que recibe, como el de contraseña cambiada", () => {
+    setup(MEMBER, vi.fn(), CHANGED);
+
+    expect(screen.getByRole("status").textContent).toBe(CHANGED);
+  });
+
+  it("sin aviso no muestra ninguno", () => {
+    setup(MEMBER);
+
+    expect(screen.queryByText(CHANGED)).toBeNull();
   });
 
   it("Cerrar sesión: con 204 vuelve a la pantalla de acceso", async () => {

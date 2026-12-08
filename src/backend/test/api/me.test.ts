@@ -87,6 +87,18 @@ describe("Rutas con sesión: GET /api/v1/me y DELETE /api/v1/session", () => {
     });
   });
 
+  describe("Contraseña temporal obligatoria", () => {
+    it("Las tres operaciones permitidas: GET /me y DELETE /session con contraseña temporal no responden 403", async () => {
+      const token = await loginAna();
+
+      const profile = await me(token);
+      expect(profile.status).toBe(200);
+      expect(profile.body.mustChangePassword).toBe(true);
+
+      expect((await logout(token)).status).toBe(204);
+    });
+  });
+
   describe("Caducidad de la sesión por falta de uso", () => {
     it("Sesión usada dentro del plazo: cada petición con sesión renueva la cookie otros 30 días", async () => {
       const token = await loginAna();

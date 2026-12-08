@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { type LoginResult, login, type Profile } from "./api/client";
-import { UNAVAILABLE_MESSAGE } from "./messages";
+import { tooManyAttemptsMessage, UNAVAILABLE_MESSAGE } from "./messages";
 
 const loginSchema = z.object({
   email: z.string().trim().min(1, "Escribe tu correo.").pipe(z.email("Escribe un correo válido.")),
@@ -17,10 +17,8 @@ function failureMessage(result: Exclude<LoginResult, { kind: "ok" }>): string {
   switch (result.kind) {
     case "invalid-credentials":
       return "El correo o la contraseña no son correctos.";
-    case "throttled": {
-      const minutes = Math.max(1, Math.ceil(result.retryAfterSeconds / 60));
-      return `Demasiados intentos fallidos. Vuelve a intentarlo dentro de ${minutes} ${minutes === 1 ? "minuto" : "minutos"}.`;
-    }
+    case "throttled":
+      return tooManyAttemptsMessage(result.retryAfterSeconds);
     case "unavailable":
       return UNAVAILABLE_MESSAGE;
   }

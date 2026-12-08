@@ -1,7 +1,9 @@
 import { createAuthenticate } from "../../application/authenticate.js";
+import { createChangePassword } from "../../application/change-password.js";
 import { createLogin } from "../../application/login.js";
 import { createLogout } from "../../application/logout.js";
-import type { Account } from "../../domain/accounts.js";
+import { type Account, PASSWORD_CHANGE_LIMITS } from "../../domain/accounts.js";
+import { FailureLimiter } from "../../domain/failure-limiter.js";
 import { LoginThrottle } from "../../domain/login-throttle.js";
 import { ScryptPasswordHasher, TEST_SCRYPT_PARAMS } from "../../infrastructure/security/scrypt-password-hasher.js";
 import { RandomSessionTokens } from "../../infrastructure/security/session-tokens.js";
@@ -38,12 +40,18 @@ export async function authHarness() {
 
   const authenticate = createAuthenticate({ accounts, sessions, tokens, clock });
   const logout = createLogout({ sessions });
+  const changePassword = createChangePassword({
+    accounts,
+    hasher,
+    limiter: new FailureLimiter(clock, PASSWORD_CHANGE_LIMITS),
+  });
 
   return {
     store,
     clock,
     tokens,
-    app: () => testApp({ login, authenticate, logout }),
+    authenticate,
+    app: () => testApp({ login, authenticate, logout, changePassword }),
     async addAccount(email: string, password: string, extra: Partial<Account> = {}): Promise<Account> {
       return store.addAccount({ email, passwordHash: await hasher.hash(password), ...extra });
     },
