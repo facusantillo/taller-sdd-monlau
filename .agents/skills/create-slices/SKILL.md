@@ -33,7 +33,7 @@ The slices document is **level 3** of refinement. Each slice is the **smallest u
 ## Creating the issues
 
 - Ask for explicit confirmation before creating anything: list the issues you will create (title and labels) and wait for a yes.
-- Use the GitHub MCP server configured in `.vscode/mcp.json`. **If it is not available, or the repository has no GitHub remote, do not improvise** (no `gh`, no API calls with tokens): print the issue bodies ready to paste and stop.
+- Use the GitHub MCP server: `.mcp.json` configures it for Claude Code and `.vscode/mcp.json` for GitHub Copilot; OpenCode has none. **If it is not available, or the repository has no GitHub remote, do not improvise** (no `gh`, no API calls with tokens): print the issue bodies ready to paste and stop.
 - One issue per slice. Title: `S-XX: <título del slice>`. Body: the slice section of `03-slices.md` plus a link to the document. Labels: `slice` and the initiative name.
 - Write each issue number back into `03-slices.md` (progress table and slice header), so the document and the board point at each other.
 - Never close, edit or delete existing issues.
