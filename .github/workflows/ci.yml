@@ -53,6 +53,61 @@ jobs:
       - name: Known vulnerabilities in dependencies
         run: npm audit --audit-level=high
 
+  product:
+    name: Product build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # A throwaway PostgreSQL 16 that only exists inside this job. Its
+    # credentials are test values with no access to anything else; real
+    # environments never take configuration from this file.
+    services:
+      db:
+        image: postgres:16-alpine@sha256:a0aa83bb6b608d6d3471e79745b6be0fd25f09d1ae6a2ad87bb4b0074816ffbf
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: expense_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d expense_ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/expense_ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      # Without --omit=optional: Vite and esbuild ship their per-platform
+      # binaries as optional dependencies, and the build needs them.
+      - run: npm ci --ignore-scripts
+
+      - name: Generate the Prisma client
+        run: npm run db:generate
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Apply migrations
+        run: npm run db:migrate
+
+      - name: Unit, endpoint, process and component tests
+        run: npm test
+
+      - name: Integration tests against PostgreSQL
+        run: npm run test:integration
+
   sdd-gate:
     name: SDD gate
     if: github.event_name == 'pull_request'

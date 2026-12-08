@@ -86,3 +86,12 @@ test("deleting production code also requires an archived change", () => {
   const r = evaluate([{ status: "D", path: "backend/src/old.ts" }], files({}), config);
   assert.match(r.violations[0], /without archiving an OpenSpec change/);
 });
+
+test("the real config treats the product packages under src/ as production code", async () => {
+  const { readFileSync } = await import("node:fs");
+  const real = JSON.parse(readFileSync(new URL("./sdd-gate.config.json", import.meta.url), "utf8"));
+  for (const path of ["src/backend/main.ts", "src/frontend/app/App.tsx"]) {
+    const { violations } = evaluate([{ status: "A", path }], () => "", real);
+    assert.equal(violations.length, 1, `${path} must count as production code`);
+  }
+});

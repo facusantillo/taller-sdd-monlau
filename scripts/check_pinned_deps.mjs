@@ -34,11 +34,31 @@ export function checkManifest(pkg) {
   return problems;
 }
 
+/**
+ * Returns problems in the package.json of every workspace declared in the root
+ * package.json. readManifest(dir) returns that folder's parsed package.json, or
+ * null when it does not exist. Problems name the file they come from.
+ */
+export function checkWorkspaces(rootPkg, readManifest) {
+  const problems = [];
+  for (const dir of rootPkg.workspaces ?? []) {
+    const manifest = readManifest(dir);
+    if (!manifest) {
+      problems.push(`${dir}: declared in workspaces but has no package.json.`);
+      continue;
+    }
+    for (const p of checkManifest(manifest)) problems.push(`${dir}/package.json: ${p}`);
+  }
+  return problems;
+}
+
 /** Returns problems in package-lock.json; empty means every package is verified. */
 export function checkLockfile(lock) {
   const problems = [];
   for (const [path, entry] of Object.entries(lock.packages ?? {})) {
-    if (path === "" || entry.link) continue;
+    // The root and the workspace folders (e.g. "src/backend") are local code,
+    // not downloads: only paths under a node_modules/ come from a registry.
+    if (path === "" || entry.link || !path.includes("node_modules/")) continue;
     if (!entry.integrity) problems.push(`${path}: no integrity hash in package-lock.json.`);
     if (entry.resolved && !entry.resolved.startsWith(REGISTRY)) {
       problems.push(`${path}: resolved from ${entry.resolved}, not from ${REGISTRY}.`);
@@ -48,7 +68,14 @@ export function checkLockfile(lock) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const problems = checkManifest(JSON.parse(readFileSync("package.json", "utf8")));
+  const rootPkg = JSON.parse(readFileSync("package.json", "utf8"));
+  const problems = checkManifest(rootPkg);
+  problems.push(
+    ...checkWorkspaces(rootPkg, (dir) => {
+      const file = `${dir}/package.json`;
+      return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+    }),
+  );
   if (!existsSync("package-lock.json")) problems.push("package-lock.json is missing; commit it.");
   else problems.push(...checkLockfile(JSON.parse(readFileSync("package-lock.json", "utf8"))));
 

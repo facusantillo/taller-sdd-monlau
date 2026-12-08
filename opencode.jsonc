@@ -25,7 +25,11 @@
     { "action": "shell", "resource": "git clean -f*", "effect": "deny" },
     { "action": "shell", "resource": "git commit *--no-verify*", "effect": "deny" },
     { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
-    { "action": "shell", "resource": "rm -fr *", "effect": "deny" }
+    { "action": "shell", "resource": "rm -fr *", "effect": "deny" },
+
+    // Playwright MCP: browser_run_code_unsafe runs arbitrary code in the
+    // server process (D-53). OpenCode names MCP tools <server>_<tool>.
+    { "action": "playwright_browser_run_code_unsafe", "resource": "*", "effect": "deny" }
   ],
 
   // codegraph: local code index, the version pinned in package.json, with
@@ -35,6 +39,16 @@
       "codegraph": {
         "type": "local",
         "command": ["node", "scripts/codegraph.mjs", "serve", "--mcp", "--no-telemetry"],
+        "disabled": false,
+        "codemode": false
+      },
+      // playwright: a real browser (the system Edge, visible) to check the
+      // local interface during apply and verify; options and allowed origins
+      // are fixed in scripts/playwright-mcp.mjs. codemode: false exposes the
+      // tools one by one, so the permission rule above applies to them.
+      "playwright": {
+        "type": "local",
+        "command": ["node", "scripts/playwright-mcp.mjs"],
         "disabled": false,
         "codemode": false
       }

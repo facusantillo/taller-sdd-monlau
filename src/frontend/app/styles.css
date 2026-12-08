@@ -1,0 +1,60 @@
+/* Mobile first (D-39): fluid layout, no fixed widths. Usable from 360 px. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 100%;
+  line-height: 1.5;
+  color: #1f2328;
+  background: #f6f8fa;
+}
+
+body {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.page {
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+
+.page__title {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+}
+
+.status {
+  margin: 0;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid #d0d7de;
+  background: #ffffff;
+}
+
+.status--available {
+  border-color: #1a7f37;
+  background: #dafbe1;
+}
+
+.status--unavailable {
+  border-color: #cf222e;
+  background: #ffebe9;
+}
+
+@media (min-width: 48rem) {
+  .page {
+    padding: 3rem 2rem;
+  }
+
+  .page__title {
+    font-size: 2rem;
+  }
+}

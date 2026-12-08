@@ -56,6 +56,17 @@ npm ci          # instala dependencias y activa los hooks de git
 npm run check   # los mismos checks que el CI
 ```
 
+### MCP de Playwright
+
+Para comprobar la interfaz durante el apply y el verify (por ejemplo, las tareas `[MANUAL]` de pantalla a 360 px y en escritorio), el agente abre la aplicación en un navegador real con el MCP de Playwright, fijado en `package.json`. Se instala con `npm ci` y no descarga navegadores, porque usa el Microsoft Edge del sistema, que ya viene con Windows.
+
+- La ventana es visible, así que ves lo que hace el agente. El perfil vive en memoria, sin tus sesiones ni cookies.
+- Solo puede abrir la aplicación local (`localhost`, `127.0.0.1`, `[::1]`). Un hook bloquea los sitios externos, `file://` y la herramienta `browser_run_code_unsafe`, que ejecuta código arbitrario.
+- Las capturas van a `.playwright-mcp/`, que no se sube al repositorio.
+- Las opciones están en [`scripts/playwright-mcp.mjs`](scripts/playwright-mcp.mjs) y el servidor se registra para los tres agentes.
+
+Con **GitHub Copilot**, el navegador integrado de VS Code ya funciona sin configurar nada. Si usas este MCP con Copilot, desactiva `browser_run_code_unsafe` en el selector de herramientas: `.vscode/mcp.json` no permite excluir una herramienta y el hook no llega a Copilot.
+
 ### grill-me
 
 La entrevista que convierte el `00-brief.md` en las respuestas de `/create-prd` usa **grill-me**, de [mattpocock/skills](https://github.com/mattpocock/skills). No se copia al repositorio: cada persona la instala en su perfil, junto con `grilling`, a la que delega. El CLI `skills` ya viene fijado con el proyecto, así que no hace falta descargar nada más:
@@ -80,7 +91,53 @@ Los slices se convierten en issues a través del MCP de GitHub, limitado a issue
   2. Guárdalo como variable de entorno de tu usuario: en Windows, "Editar las variables de entorno de esta cuenta" → Nueva → `GITHUB_MCP_PAT`. No lo pegues en la terminal, para que no quede en el historial.
   3. Reinicia VS Code. Claude Code te pedirá aprobar los servidores de `.mcp.json` la primera vez.
 
-Las instrucciones para levantar la app se añadirán cuando exista el primer slice.
+## Levantar la app
+
+Necesitas, además de lo anterior, Docker con `docker compose` para la base de datos PostgreSQL.
+
+1. Crea el archivo `.env` en la raíz a partir de `.env.example` y cambia la contraseña (`POSTGRES_PASSWORD` y la misma en `DATABASE_URL`). El `.env` no se sube al repositorio.
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Arranca todo con un solo comando, con Docker Desktop ya arrancado:
+
+   ```bash
+   npm run dev
+   ```
+
+   - Levanta la base de datos y espera a que esté sana.
+   - Genera el cliente de Prisma y aplica las migraciones pendientes. Nunca crea migraciones nuevas.
+   - Arranca la API (http://localhost:3000) y la interfaz (http://localhost:5173, que reenvía `/api` a la API), las dos con recarga en caliente. Cada línea de salida lleva el prefijo `[api]` o `[web]`, y un solo Ctrl+C para las dos.
+   - Si falta el `.env`, si Docker no está arrancado o si falla una migración, se para y te dice qué hacer.
+
+Si prefieres los pasos por separado, por ejemplo para arrancar solo una de las dos partes:
+
+```bash
+npm run db:up         # base de datos
+npm run db:generate   # cliente de Prisma
+npm run db:migrate    # migraciones pendientes
+npm run dev:api       # solo la API
+npm run dev:web       # solo la interfaz
+```
+
+Para probarla como en producción, la API sirve la interfaz compilada desde el mismo origen:
+
+```bash
+npm run build
+npm start         # app completa en http://localhost:3000
+```
+
+Pruebas del producto:
+
+```bash
+npm test                  # unitarias, de endpoints, de proceso y de componentes (sin base de datos)
+npm run test:integration  # contra PostgreSQL; lee DATABASE_URL del .env
+npm run typecheck
+```
+
+`GET /api/v1/health` responde `200` si la base de datos contesta y `503` si no.
 
 ## Cómo adaptarlo a tu proyecto
 

@@ -164,6 +164,65 @@ for (const cmd of [
   });
 }
 
+// The Playwright MCP drives a real browser. It may only open the local
+// application, and never run arbitrary code in the server process.
+const pw = (tool) => `mcp__playwright__${tool}`;
+
+for (const url of [
+  "https://example.com",
+  "http://example.com:3000/",
+  "file:///C:/Windows/win.ini",
+  "FILE:///etc/passwd",
+  "http://localhost@evil.example/",
+  "http://localhost.evil.example:3000/",
+  "javascript:alert(1)",
+  "data:text/html,<h1>x</h1>",
+  "localhost:3000",
+]) {
+  test(`browser: blocks navigating to ${url}`, () => {
+    const r = run("guard-browser.mjs", claude(pw("browser_navigate"), { url }));
+    assert.equal(r.code, 2);
+    assert.match(r.stderr, /local/);
+  });
+}
+
+test("browser: blocks opening an external URL in a new tab", () => {
+  assert.equal(run("guard-browser.mjs", claude(pw("browser_tabs"), { action: "new", url: "https://example.com" })).code, 2);
+});
+
+test("browser: always blocks browser_run_code_unsafe, even on localhost", () => {
+  const r = run("guard-browser.mjs", claude(pw("browser_run_code_unsafe"), {
+    code: "async (page) => { await page.goto('http://localhost:3000'); }",
+  }));
+  assert.equal(r.code, 2);
+  assert.match(r.stderr, /browser_run_code_unsafe/);
+  assert.equal(run("guard-browser.mjs", claude(pw("browser_run_code_unsafe"), { filename: "x.js" })).code, 2);
+});
+
+for (const url of [
+  "http://localhost:3000/",
+  "http://127.0.0.1:5173/gastos/nuevo",
+  "http://[::1]:3000/",
+  "https://localhost:3000/",
+  "about:blank",
+]) {
+  test(`browser: allows navigating to ${url}`, () => {
+    assert.equal(run("guard-browser.mjs", claude(pw("browser_navigate"), { url })).code, 0);
+  });
+}
+
+test("browser: allows tools without a URL", () => {
+  assert.equal(run("guard-browser.mjs", claude(pw("browser_snapshot"), {})).code, 0);
+  assert.equal(run("guard-browser.mjs", claude(pw("browser_resize"), { width: 360, height: 740 })).code, 0);
+  assert.equal(run("guard-browser.mjs", claude(pw("browser_tabs"), { action: "list" })).code, 0);
+});
+
+test("browser: understands the Copilot payload shape", () => {
+  assert.equal(run("guard-browser.mjs", copilot("browser_navigate", { url: "https://example.com" })).code, 2);
+  assert.equal(run("guard-browser.mjs", copilot("browser_navigate", { url: "http://localhost:3000/" })).code, 0);
+  assert.equal(run("guard-browser.mjs", copilot("browser_run_code_unsafe", { code: "1" })).code, 2);
+});
+
 // A hook only runs if its matcher names the tool. On Windows, Claude Code runs
 // shell commands with its PowerShell tool, Monitor runs a shell command in the
 // background, and Grep reads file contents too:
@@ -180,6 +239,7 @@ function toolsGuardedBy(script) {
 for (const [script, tools] of [
   ["guard-bash.mjs", ["Bash", "PowerShell", "Monitor"]],
   ["guard-files.mjs", ["Read", "Grep", "Edit", "Write", "MultiEdit", "NotebookEdit"]],
+  ["guard-browser.mjs", [pw("browser_navigate"), pw("browser_tabs"), pw("browser_run_code_unsafe")]],
 ]) {
   for (const tool of tools) {
     test(`settings: ${script} runs for the ${tool} tool`, () => {

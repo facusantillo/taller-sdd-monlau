@@ -6,6 +6,10 @@
   "engines": {
     "node": ">=24"
   },
+  "workspaces": [
+    "src/backend",
+    "src/frontend"
+  ],
   "scripts": {
     "prepare": "lefthook install",
     "test:harness": "node --test \"scripts/**/*.test.mjs\"",
@@ -13,16 +17,31 @@
     "check:deps": "node scripts/check_pinned_deps.mjs",
     "check:failures": "node scripts/check_failures.mjs",
     "check:specs": "openspec validate --all --no-interactive",
-    "check": "npm run test:harness && npm run check:skills && npm run check:deps && npm run check:failures && npm run check:specs",
+    "check:layers": "node scripts/check_layers.mjs",
+    "check": "npm run test:harness && npm run check:skills && npm run check:deps && npm run check:layers && npm run check:failures && npm run check:specs",
     "graph:init": "node scripts/codegraph.mjs init --yes",
-    "graph": "node scripts/codegraph.mjs"
+    "graph": "node scripts/codegraph.mjs",
+    "dev": "node scripts/dev.mjs",
+    "db:up": "docker compose up -d db",
+    "db:generate": "npm run db:generate -w src/backend",
+    "db:migrate": "npm run db:migrate -w src/backend",
+    "db:migrate:dev": "npm run db:migrate:dev -w src/backend --",
+    "dev:api": "npm run dev -w src/backend",
+    "dev:web": "npm run dev -w src/frontend",
+    "build": "npm run build --workspaces",
+    "start": "npm run start -w src/backend",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces",
+    "test:integration": "npm run test:integration -w src/backend"
   },
   "devDependencies": {
     "@colbymchenry/codegraph": "1.6.7",
     "@fission-ai/openspec": "2.3.0",
+    "@playwright/mcp": "0.0.86",
     "lefthook": "2.3.1"
   },
   "overrides": {
-    "tar": "8.1.4"
+    "tar": "8.1.4",
+    "effect": "3.22.6"
   }
 }

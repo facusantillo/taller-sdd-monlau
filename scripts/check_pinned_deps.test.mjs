@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkManifest, checkLockfile } from "./check_pinned_deps.mjs";
+import { checkManifest, checkLockfile, checkWorkspaces } from "./check_pinned_deps.mjs";
 
 test("accepts exact versions, prereleases included", () => {
   assert.deepEqual(checkManifest({ devDependencies: { a: "1.2.3", b: "2.0.0-beta.1" } }), []);
@@ -44,4 +44,60 @@ test("lockfile: rejects a missing hash and a foreign source", () => {
     },
   };
   assert.equal(checkLockfile(lock).length, 2);
+});
+
+// Workspaces: every package declared in the root package.json is checked too.
+// readManifest(dir) returns the parsed package.json of that folder, or null.
+
+test("workspaces: accepts packages with exact versions", () => {
+  const manifests = {
+    "src/backend": { dependencies: { express: "5.3.0" } },
+    "src/frontend": { devDependencies: { vite: "8.4.2" } },
+  };
+  const problems = checkWorkspaces({ workspaces: ["src/backend", "src/frontend"] }, (dir) => manifests[dir] ?? null);
+  assert.deepEqual(problems, []);
+});
+
+test("workspaces: rejects a range in any package, naming the package", () => {
+  const manifests = {
+    "src/backend": { dependencies: { express: "^5.3.0" } },
+    "src/frontend": { devDependencies: { vite: "~8.4.2" } },
+  };
+  const problems = checkWorkspaces({ workspaces: ["src/backend", "src/frontend"] }, (dir) => manifests[dir] ?? null);
+  assert.equal(problems.length, 2);
+  assert.match(problems[0], /src\/backend\/package\.json/);
+  assert.match(problems[1], /src\/frontend\/package\.json/);
+});
+
+test("workspaces: reports a declared package without package.json", () => {
+  const problems = checkWorkspaces({ workspaces: ["src/backend", "src/missing"] }, (dir) =>
+    dir === "src/backend" ? { dependencies: {} } : null,
+  );
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /src\/missing/);
+});
+
+test("workspaces: no workspaces means nothing to check", () => {
+  assert.deepEqual(checkWorkspaces({}, () => null), []);
+});
+
+test("lockfile: workspace package entries are local, not downloaded", () => {
+  const lock = {
+    packages: {
+      "": { name: "app", workspaces: ["src/backend"] },
+      "src/backend": { name: "@app/backend", version: "0.0.0" },
+      "node_modules/@app/backend": { resolved: "src/backend", link: true },
+      "src/backend/node_modules/a": { resolved: "https://registry.npmjs.org/a/-/a-1.0.0.tgz", integrity: "sha512-x" },
+    },
+  };
+  assert.deepEqual(checkLockfile(lock), []);
+});
+
+test("lockfile: a package nested in a workspace still needs its hash", () => {
+  const lock = {
+    packages: {
+      "src/backend/node_modules/a": { resolved: "https://registry.npmjs.org/a/-/a-1.0.0.tgz" },
+    },
+  };
+  assert.equal(checkLockfile(lock).length, 1);
 });

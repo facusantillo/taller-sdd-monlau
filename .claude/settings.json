@@ -4,7 +4,11 @@
     "SessionStart": [
       {
         "hooks": [
-          { "type": "command", "command": "node scripts/hooks/session-context.mjs", "timeout": 15 }
+          {
+            "type": "command",
+            "command": "node scripts/hooks/session-context.mjs",
+            "timeout": 15
+          }
         ]
       }
     ],
@@ -12,13 +16,31 @@
       {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit|Read|Grep",
         "hooks": [
-          { "type": "command", "command": "node scripts/hooks/guard-files.mjs", "timeout": 10 }
+          {
+            "type": "command",
+            "command": "node scripts/hooks/guard-files.mjs",
+            "timeout": 10
+          }
         ]
       },
       {
         "matcher": "Bash|PowerShell|Monitor",
         "hooks": [
-          { "type": "command", "command": "node scripts/hooks/guard-bash.mjs", "timeout": 10 }
+          {
+            "type": "command",
+            "command": "node scripts/hooks/guard-bash.mjs",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__playwright__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/hooks/guard-browser.mjs",
+            "timeout": 10
+          }
         ]
       }
     ]
