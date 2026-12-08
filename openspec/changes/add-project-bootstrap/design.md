@@ -218,7 +218,7 @@ Entra en `npm run check` como `check:layers` y en `lefthook.yml` con el glob `sr
 
 ### D-50: Ejecución: `tsc` para compilar, `tsx` para desarrollo y tests de proceso
 
-- El backend compila con `tsc` (`module`/`moduleResolution` `NodeNext`) a `src/backend/dist/` (ignorada por git), y `npm start` ejecuta `node dist/main.js` desde `src/backend/`. En desarrollo, `tsx watch main.ts`. La compilación incluye las capas y `main.ts`, no `test/`.
+- El backend compila con `tsc` (`module`/`moduleResolution` `NodeNext`) a `src/backend/dist/` (ignorada por git), y `npm start` ejecuta `node dist/main.js` desde `src/backend/`. Además carga `src/backend/production.env`, que solo contiene `NODE_ENV=production` y ningún secreto, con `--env-file`. Así la API sirve la interfaz compilada sin que la persona tenga que definir `NODE_ENV`. El `.env` de la raíz se carga antes con `--env-file-if-exists`. En desarrollo, `tsx watch main.ts`. La compilación incluye las capas y `main.ts`, no `test/`.
 - El frontend compila con `vite build`, y `tsc --noEmit` comprueba sus tipos.
 
 - **Motivo:** producción ejecuta JavaScript compilado y comprobado. `tsx` arranca el código fuente sin compilar en desarrollo y en los tests que lanzan el proceso.
@@ -227,7 +227,7 @@ Entra en `npm run check` como `check:layers` y en `lefthook.yml` con el glob `sr
 
 ### D-51: CI añade un job de producto con PostgreSQL 16
 
-Nuevo job `product` en `.github/workflows/ci.yml`, con un servicio `postgres:16` y credenciales de prueba declaradas en el propio workflow, que solo existen dentro del job. Los pasos son:
+Nuevo job `product` en `.github/workflows/ci.yml`, con un servicio `postgres:16-alpine` fijado por el mismo digest que `docker-compose.yml` (D-52) y credenciales de prueba declaradas en el propio workflow, que solo existen dentro del job. Los pasos son:
 
 1. `npm ci --ignore-scripts`, sin `--omit=optional`, porque Vite y esbuild necesitan sus binarios por plataforma, que son dependencias opcionales.
 2. `npm run db:generate`.
@@ -305,7 +305,7 @@ npm se lanza con el mismo Node y el `npm-cli.js` que ejecutan el script (`npm_ex
 - **Motivo:** hoy arrancar exige recordar cinco comandos y dos terminales. Un solo comando, que falla pronto y con un mensaje claro, quita esa fricción sin cambiar el stack.
 - **Alternativas descartadas:**
   - **Todo en docker-compose** (API e interfaz en contenedores): en Windows, la recarga en caliente sobre volúmenes montados necesita *polling*, y los `node_modules` del contenedor son de Linux. Los binarios por plataforma (esbuild, Prisma) no sirven en los dos lados. Además, `config.yaml` fija que compose solo levanta la base de datos.
-  - **`concurrently` o `npm-run-all`:** una dependencia nueva para lo que resuelven 150 líneas de `node:child_process` con sus tests.
+  - **`concurrently` o `npm-run-all`:** una dependencia nueva para lo que resuelven unas 200 líneas de `node:child_process` con sus tests.
   - **Esperar un tiempo fijo o sondear el puerto 5432:** que el puerto esté abierto no significa que PostgreSQL acepte conexiones. El healthcheck ya existe y `--wait` lo usa.
   - **`prisma migrate dev`:** puede generar migraciones y ofrecer resetear la base de datos. En el arranque diario solo se aplica lo que ya existe.
   - **Seguir con dos terminales:** funciona, pero cada persona repite los mismos pasos y los errores (Docker parado, `.env` ausente) aparecen tarde y mal explicados.

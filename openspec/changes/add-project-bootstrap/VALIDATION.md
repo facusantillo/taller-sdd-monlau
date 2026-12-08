@@ -4,9 +4,9 @@ Registro descriptivo de lo que se ejecutó para validar el change. Las secciones
 
 ## 1. Qué se ejecutó
 
-- **Commit validado:** todavía sin commit. Se validó el árbol de trabajo de la rama `feat/add-project-bootstrap` sobre `be6bf61`. Cuando exista el commit, anotar aquí su sha; desde la validación solo deben cambiar `tasks.md` y este archivo.
+- **Commit validado:** `950c272` en `feat/add-project-bootstrap`, sobre `be6bf61`. Es el árbol de trabajo validado tal cual: la suite completa se ejecutó justo antes del commit, sin cambios de código entre medias, y gitleaks no encuentra secretos en él. Desde entonces solo han cambiado `tasks.md`, este archivo y tres frases de `design.md` tras el verify, sin cambios de código. Esas frases documentan `production.env` en D-50, la imagen `postgres:16-alpine` en D-51 y el tamaño de `scripts/dev.mjs` en D-54.
 - **Entorno:** equipo local Windows 11, Node 24. PostgreSQL 16 en un contenedor Docker desechable (`postgres:16-alpine` con el mismo digest que `docker-compose.yml` y el CI), con credenciales de prueba en `127.0.0.1:55432`, sin datos. El servidor de producción (`npm run build` y `npm start`) se probó con `curl`. Después, con la base de datos local de la persona (servicio `db` de `docker compose`, levantado por ella en la tarea 6.2), se repitieron `db:migrate` y `test:integration` y se recorrió la pantalla en el navegador. El navegador fue el MCP de Playwright del propio change (D-53): `@playwright/mcp` 0.0.86, fijado en `package-lock.json` y arrancado con `scripts/playwright-mcp.mjs`. Usa Microsoft Edge visible, con el perfil en memoria y solo los orígenes locales permitidos. El agente no leyó el `.env`: lo cargan el propio `docker compose`, Prisma y Node. No se imprimió ningún secreto.
-- **Ejecutado por:** agente (Claude Code), el 2026-12-08 entre las 16:00 y las 20:15, y entre las 20:35 y las 21:00 la parte del navegador con el MCP, `npm run dev` y la suite final (hora peninsular). **Pendiente de firma.**
+- **Ejecutado por:** agente (Claude Code), el 2026-12-08 entre las 16:00 y las 20:15, y entre las 20:35 y las 21:00 la parte del navegador con el MCP, `npm run dev` y la suite final (hora peninsular). La firma está en la sección 9.
 
 ## 2. Criterios de aceptación recorridos
 
@@ -109,7 +109,7 @@ Gate común de `02-solution.md` y la parte de S-01 que cubre este change.
 - El hook del navegador se comprobó con los tests del harness, no en vivo: no se intentó abrir ningún sitio externo ni usar `browser_run_code_unsafe` con el MCP cargado.
 - Con GitHub Copilot, `browser_run_code_unsafe` queda disponible hasta que la persona la desactive en el selector de herramientas (riesgo de D-53).
 - `npm run dev`:
-  - El agente no puede pulsar Ctrl+C en una terminal. Parar con Ctrl+C solo está cubierto por el test con procesos simulados, y lo comprueba la persona en la tarea `[MANUAL]` 11.5, pendiente.
+  - El agente no puede pulsar Ctrl+C en una terminal. Parar con Ctrl+C está cubierto por el test con procesos simulados, y lo comprobó la persona en su terminal (tarea `[MANUAL]` 11.5, marcada por ella).
   - Los caminos de error (sin `.env`, Docker no instalado o no arrancado, base de datos que no llega a sana, migración fallida) solo están cubiertos por tests. Reproducirlos en vivo exigía quitar el `.env` de la persona o parar Docker. El caso de ejecutarlo sin npm sí se ejecutó de verdad (test de proceso).
 - El job `product` del CI no se ha ejecutado todavía: la tarea 9.2 queda abierta hasta verlo en verde en la PR.
 - Los dos escenarios de fallos inesperados solo están cubiertos por tests, porque el servidor real no tiene forma de provocar un error no previsto.
@@ -127,6 +127,6 @@ Gate común de `02-solution.md` y la parte de S-01 que cubre este change.
 
 Solo una persona rellena esta sección. Al firmar, responde de la evidencia de este registro.
 
-- Firmado por: <!-- nombre de la persona responsable del change -->
-- Fecha: <!-- AAAA-MM-DD -->
-- [ ] Confirmo que he revisado la evidencia y que el comportamiento es correcto.
+- Firmado por: facundo santillo alarcon
+- Fecha: 2026-12-08
+- [x] Confirmo que he revisado la evidencia y que el comportamiento es correcto.

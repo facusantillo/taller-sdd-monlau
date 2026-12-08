@@ -171,14 +171,14 @@ Las rutas de este grupo son relativas a `src/frontend/`, y sus tests van en `src
 
   Verificar: lo observado queda anotado para `VALIDATION.md`.
 - [x] 11.4 Documentar `npm run dev` en `AGENTS.md` (*Commands*) y en el `README.md` como la forma normal de arrancar, manteniendo los pasos por separado como alternativa. Verificar: `npm run check` pasa.
-- [ ] 11.5 [MANUAL] La persona ejecuta `npm run dev` en su terminal y lo para con un solo Ctrl+C. Verificar: las dos partes se paran y no queda nada escuchando en los puertos 3000 ni 5173.
+- [x] 11.5 [MANUAL] La persona ejecuta `npm run dev` en su terminal y lo para con un solo Ctrl+C. Verificar: las dos partes se paran y no queda nada escuchando en los puertos 3000 ni 5173.
 - [x] 11.6 Añadir al cuerpo del sub-issue de `add-installation-and-login`, a través del MCP de GitHub, que ese change incluye el aviso de instalación pendiente en `npm run dev` (D-54). Verificar: el sub-issue lo menciona.
 
 ## 12. Validación
 
 - [x] 12.1 Ejecutar la suite completa y guardar la salida para `VALIDATION.md`: `npm run check`, `npm run typecheck`, `npm run build`, `npm test`, `npm run test:integration` y `openspec validate add-project-bootstrap --strict`. Revisar el diff contra G-03. Verificar: todo en verde y una fila por escenario de `specs/platform/spec.md`, con su test.
 - [x] 12.2 Redactar `openspec/changes/add-project-bootstrap/VALIDATION.md` a partir de `docs/templates/VALIDATION.md`, con las secciones 1 a 8 rellenas solo con lo que de verdad se ejecutó. Incluye los escenarios, el gate común aplicable (G-01, G-02, G-03, G-06; G-04 y G-08 no aplican, con su motivo) y la parte de S-01-G4 que cubre este change (arrancar, testear y migrar; el comando de instalación llega en `add-installation-and-login`). La sección 9 (firma) queda vacía.
-- [ ] [MANUAL] Validación registrada en VALIDATION.md y firmada por la persona responsable
+- [x] [MANUAL] Validación registrada en VALIDATION.md y firmada por la persona responsable
 
 ## Workflow follow-up
 
