@@ -8,6 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 
 const dir = fileURLToPath(new URL(".", import.meta.url));
 
@@ -45,6 +46,14 @@ test("files: blocks reading .env, also with Windows paths", () => {
 
 test("files: allows .env.example", () => {
   assert.equal(run("guard-files.mjs", claude("Write", { file_path: ".env.example", content: "DATABASE_URL=" })).code, 0);
+});
+
+test("files: blocks searching .env with Grep, by path or by glob", () => {
+  assert.equal(run("guard-files.mjs", claude("Grep", { pattern: "TOKEN", path: "C:\\repo\\.env" })).code, 2);
+  assert.equal(run("guard-files.mjs", claude("Grep", { pattern: "TOKEN", glob: "**/.env*" })).code, 2);
+  assert.equal(run("guard-files.mjs", claude("Grep", { pattern: "TOKEN", glob: "*.ts" })).code, 0);
+  assert.equal(run("guard-files.mjs", claude("Grep", { pattern: "TOKEN", glob: ".env.example" })).code, 0);
+  assert.equal(run("guard-files.mjs", claude("Grep", { pattern: "TOKEN", path: "src" })).code, 0);
 });
 
 test("files: blocks signing VALIDATION.md, allows drafting it", () => {
@@ -109,4 +118,28 @@ for (const cmd of [
   test(`bash: allows \`${cmd}\``, () => {
     assert.equal(run("guard-bash.mjs", claude("Bash", { command: cmd })).code, 0);
   });
+}
+
+// A hook only runs if its matcher names the tool. On Windows, Claude Code runs
+// shell commands with its PowerShell tool, Monitor runs a shell command in the
+// background, and Grep reads file contents too:
+// a matcher that forgets them leaves the guardrail open (found on 2026-12-08,
+// when `git push` through PowerShell reached git without any hook).
+const settings = JSON.parse(readFileSync(`${dir}../../.claude/settings.json`, "utf8"));
+
+function toolsGuardedBy(script) {
+  return (tool) => settings.hooks.PreToolUse.some((entry) =>
+    new RegExp(`^(?:${entry.matcher})$`).test(tool) &&
+    entry.hooks.some((h) => h.command.includes(script)));
+}
+
+for (const [script, tools] of [
+  ["guard-bash.mjs", ["Bash", "PowerShell", "Monitor"]],
+  ["guard-files.mjs", ["Read", "Grep", "Edit", "Write", "MultiEdit", "NotebookEdit"]],
+]) {
+  for (const tool of tools) {
+    test(`settings: ${script} runs for the ${tool} tool`, () => {
+      assert.ok(toolsGuardedBy(script)(tool), `.claude/settings.json does not send ${tool} to ${script}`);
+    });
+  }
 }

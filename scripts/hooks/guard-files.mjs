@@ -5,7 +5,8 @@
 //
 // Blocks:
 //   1. Any write under openspec/changes/archive/ (archived changes are immutable).
-//   2. Reading or writing .env files (.env.example is allowed).
+//   2. Reading or writing .env files (.env.example is allowed), also by
+//      searching them with Grep (`path` or `glob`).
 //   3. Filling in the signature of a VALIDATION.md (only a person signs).
 //   4. Ticking the [MANUAL] validation task of a tasks.md.
 
@@ -28,11 +29,20 @@ function isEnvFile(path) {
   return name === ".env" || name.startsWith(".env.");
 }
 
+/** A search glob (Grep's `glob`) that can match a .env file other than .env.example. */
+function globReachesEnv(glob) {
+  return typeof glob === "string" && glob.replaceAll(".env.example", "").includes(".env");
+}
+
 /** Returns the reason to block, or null to allow. Pure: easy to test. */
 export function evaluate(tool, input) {
   const paths = targetPaths(input);
   const writing = WRITE_TOOL.test(tool);
   const text = newText(input);
+
+  if (globReachesEnv(input.glob)) {
+    return `the pattern ${input.glob} reaches .env files, which may contain secrets. Agents never read them; ask the person.`;
+  }
 
   for (const path of paths) {
     if (isEnvFile(path)) {
