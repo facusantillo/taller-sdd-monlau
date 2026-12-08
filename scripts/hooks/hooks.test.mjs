@@ -120,6 +120,50 @@ for (const cmd of [
   });
 }
 
+// On Windows the same guardrails have to hold in PowerShell and cmd syntax,
+// and for the other ways of calling git.
+for (const cmd of [
+  "git -C . push",
+  "git --no-pager push origin main",
+  "git.exe push origin main",
+  '& "C:\\Program Files\\Git\\cmd\\git.exe" push',
+  "npm test; git push",
+  "cmd /c \"npm test && git push\"",
+  "Start-Process git -ArgumentList push",
+  "git -c user.name=x commit -m wip --no-verify",
+  "git -C . reset --hard",
+  "git -C . clean -fd",
+  "Remove-Item -Recurse -Force node_modules",
+  "Remove-Item dist -force -recurse",
+  "rm -r -fo dist",
+  "ri -Recurse -Force .\\dist",
+  "rm -r -f dist",
+  "rm --recursive --force dist",
+  "cmd /c rmdir /s /q node_modules",
+  "rd /S /Q dist",
+  "del /s /q *.js",
+  "Get-Content .env",
+  "cmd /c type .env",
+]) {
+  test(`powershell/cmd: blocks \`${cmd}\``, () => {
+    assert.equal(run("guard-bash.mjs", claude("PowerShell", { command: cmd })).code, 2);
+  });
+}
+
+for (const cmd of [
+  "git -C docs status",
+  "git log --grep push",
+  "Remove-Item dist\\old.js",
+  "del dist\\old.js",
+  "Get-ChildItem -Recurse -Force",
+  "Get-Content .env.example",
+  "npm start",
+]) {
+  test(`powershell/cmd: allows \`${cmd}\``, () => {
+    assert.equal(run("guard-bash.mjs", claude("PowerShell", { command: cmd })).code, 0);
+  });
+}
+
 // A hook only runs if its matcher names the tool. On Windows, Claude Code runs
 // shell commands with its PowerShell tool, Monitor runs a shell command in the
 // background, and Grep reads file contents too:
