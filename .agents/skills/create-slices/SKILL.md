@@ -1,6 +1,6 @@
 ---
 name: create-slices
-description: Cut an initiative's approved solution into vertical slices (level 3 of refinement) at docs/initiatives/<initiative>/03-slices.md and, once the person approves, create one GitHub issue per slice through the GitHub MCP server. Use when asked to "create the slices", "crear los slices", "create the backlog", "/create-slices", or to load the backlog into the board.
+description: Cut an initiative's approved solution into vertical slices (level 3 of refinement) at docs/initiatives/<initiative>/03-slices.md and, once the person approves, create one GitHub issue per slice, with one sub-issue per expected change, through the GitHub MCP server. Use when asked to "create the slices", "crear los slices", "create the backlog", "/create-slices", or to load the backlog into the board.
 ---
 
 # /create-slices: from the solution to deliverable slices
@@ -32,11 +32,13 @@ The slices document is **level 3** of refinement. Each slice is the **smallest u
 
 ## Creating the issues
 
-- Ask for explicit confirmation before creating anything: list the issues you will create (title and labels) and wait for a yes.
+- Ask for explicit confirmation before creating anything: list the issues and sub-issues you will create (title and labels) and wait for a yes.
 - Use the GitHub MCP server: `.mcp.json` configures it for Claude Code and `.vscode/mcp.json` for GitHub Copilot; OpenCode has none. **If it is not available, or the repository has no GitHub remote, do not improvise** (no `gh`, no API calls with tokens): print the issue bodies ready to paste and stop.
 - One issue per slice. Title: `S-XX: <título del slice>`. Body: the slice section of `03-slices.md` plus a link to the document. Labels: `slice` and the initiative name.
-- Write each issue number back into `03-slices.md` (progress table and slice header), so the document and the board point at each other.
-- Never close, edit or delete existing issues.
+- One sub-issue per expected change, attached to its slice's issue. Title: `S-XX · <change-name>`. Body: one or two sentences on what the change delivers within the slice, a link to the slice's issue, and a note that it is completed with the summary of `proposal.md` once the proposal is approved. Labels: `change` and the initiative name.
+- If the slices are already on the board but some expected changes have no sub-issue, create only the missing sub-issues.
+- Write each issue and sub-issue number back into `03-slices.md` (progress table and slice section), so the document and the board point at each other.
+- Never close, edit or delete slice issues. Change sub-issues are the exception, always with the person's OK: when a change is split, edit the original sub-issue and add a new one under the same slice; when two changes are merged, close the leftover sub-issue as *not planned*. Update `03-slices.md` to match.
 
 ## Language
 
@@ -56,7 +58,7 @@ Write the document and the issues in **Spanish (Spain, neutral)**, with technica
 ## 1. Progreso
 | Slice | Issue | Changes | Estado | Archivado |
 |---|---|---|---|---|
-| S-01 | #— | `change-name` | Pendiente / En curso / Cerrado | AAAA-MM-DD |
+| S-01 | #— | `change-name` (#—) | Pendiente / En curso / Cerrado | AAAA-MM-DD |
 
 ## 2. Mapa de slices
 Diagrama Mermaid (`flowchart`) con las dependencias entre slices.
@@ -73,7 +75,7 @@ Por qué este orden: dependencias, valor y riesgo.
 | Requisitos | RF-01, RF-02 (y qué parte, si un RF se reparte) |
 | Decisiones | D-XX relevantes |
 | Depende de | S-XX, o "Ninguno" |
-| Changes previstos | `change-name` (uno por concern) |
+| Changes previstos | `change-name` (#sub-issue), uno por concern |
 
 **Gate del slice** (además del gate común de `02-solution.md`):
 | Id | Comprobación | Evidencia |
@@ -97,6 +99,7 @@ RF aplazados o ideas futuras, cada una con el motivo (por ejemplo, un no-objetiv
 - [ ] Every slice states its user value, dependencies and expected changes.
 - [ ] Every slice has at least one specific gate check with its evidence.
 - [ ] The order has a written reason and the Mermaid map matches the dependencies.
-- [ ] No issue was created without the person's explicit OK.
+- [ ] Every expected change has its sub-issue under its slice's issue, and `03-slices.md` names both numbers.
+- [ ] No issue or sub-issue was created, edited or closed without the person's explicit OK.
 
-When done, summarise for the person (in Spanish) the slices, their order and why, and remind them that each slice starts with `/openspec-explore` or `/openspec-propose` for its first change.
+When done, summarise for the person (in Spanish) the slices, their order and why, and remind them that each change starts with `/openspec-propose` (or `/openspec-explore` first, if it has open questions) and that its PR closes its sub-issue.

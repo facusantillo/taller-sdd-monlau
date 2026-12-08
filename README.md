@@ -84,10 +84,10 @@ Las instrucciones para levantar la app se añadirán cuando exista el primer sli
 
 ## Cómo adaptarlo a tu proyecto
 
-El tag `harness-v1.0.0` marca el harness completo, antes de la primera línea de producto. Puedes partir de ahí:
+El tag `harness-v1.1.0` marca el harness completo, antes de la primera línea de producto. Puedes partir de ahí:
 
 ```bash
-git clone --branch harness-v1.0.0 https://github.com/facusantillo/taller-sdd-monlau.git mi-proyecto
+git clone --branch harness-v1.1.0 https://github.com/facusantillo/taller-sdd-monlau.git mi-proyecto
 cd mi-proyecto
 git switch -c main
 git remote remove origin
