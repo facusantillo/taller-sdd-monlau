@@ -34,14 +34,16 @@ Expense Tracker, an app for managing small team expenses, built with Spec-Driven
 - Never weaken a test, a check or the gate to make it pass.
 - No secrets in the repo. Do not read or write `.env`.
 - Do not add a dependency unless the change's `design.md` justifies it, and pin it to an exact version (never `^` or `~`).
-- No `git push` or destructive git operations unless asked.
+- Never `git push`, not even when asked: commit, then ask the person to push (a hook blocks it). No destructive git operations unless asked.
+- A tool warning that says it ignores something (a rule, a config entry, a file) is a finding: tell the person at once, do not carry on as if it worked.
 - A new job in `.github/workflows/ci.yml` is also added, with its exact name, to the required checks of the `main` ruleset on GitHub. Say so to the person: it is a GitHub setting, outside the repository.
 
 ## Commands
 
 Run everything from the repository root. Do not invent commands that are not listed here.
 
-- `npm run check`: harness tests, skills in sync, pinned dependencies, layer rules, failures with prevention, OpenSpec validation (the same checks CI runs).
+- `npm run check`: harness tests, skills in sync, pinned dependencies, layer rules, failures with prevention, OpenSpec validation, and that OpenSpec reads every rule and guidance entry of `config.yaml` (the same checks CI runs).
+- `node scripts/sdd_gate.mjs main`: the PR gate, locally. It compares commits, not the index: run it after the archive commit, never with the archive only staged.
 - Product (code under `src/backend` and `src/frontend`, one npm workspace each):
   - `npm run dev`: the normal way to start development (`scripts/dev.mjs`). It brings the database up and waits for its healthcheck, generates the Prisma client, applies pending migrations (`migrate deploy`, never creates one), warns if the installation is pending (never runs it), then runs the API and the interface with hot reload, prefixed `[api]`/`[web]`. One Ctrl+C stops both. It fails clearly without `.env`, without Docker or on a failed migration.
   - `npm run db:generate`: generate the Prisma client. Run it after `npm ci` and after every schema change; the build and the tests need it.
@@ -50,6 +52,7 @@ Run everything from the repository root. Do not invent commands that are not lis
   - `npm run setup`: the installation. Creates the two first managers (temporary password) and the start month from the `SETUP_*` variables of the root `.env` (see `.env.example`); refuses if any account exists. `npm run setup -- --check` only says whether it is done (exit 0 done, 3 pending). The person runs the real installation: agents never write `.env`.
   - `npm run typecheck`, `npm run build`, `npm start` (production: the API serves the built interface).
   - `npm run e2e:db -- up`: a throwaway database and role in the local PostgreSQL container, migrated and installed with two managers whose temporary passwords are random (printed, and kept in the ignored `.e2e/state.json`). `npm run e2e:db -- run <script>` runs an npm script against it (`dev`, `start`, `setup -- --check`); `npm run e2e:db -- down` drops it. Use it for `[MANUAL]` tasks that need accounts; it never reads `.env`.
+  - A server you started in the background (`npm run dev`, `npm start`, `npm run e2e:db -- run …`) is stopped with its whole process tree: on Windows, stopping the task leaves `tsx` and Vite listening. Find them by port (3000, 5173) and command line, stop each PID with its tree (`taskkill /PID <pid> /T /F`) and check the ports are free.
   - `npm run dev:api` and `npm run dev:web`: backend or frontend alone in development, when the database is already up.
   - `npm run db:up` (PostgreSQL with docker-compose), `npm run db:migrate` (apply migrations), `npm run db:migrate:dev -- --name <name>` (create a migration; never edit one by hand).
   - The database and `npm start` read the root `.env`, which the person creates from `.env.example`. Agents never read or write it.
@@ -57,7 +60,7 @@ Run everything from the repository root. Do not invent commands that are not lis
 - Change status: `npx --no-install openspec list`, `npx --no-install openspec status --change <name>`, `npx --no-install openspec show <name>`.
 - Validate artifacts: `npx --no-install openspec validate --all`.
 - Code index: `npm run graph:init` builds it once; `npm run graph -- explore "<question>"` queries it. When the `codegraph_explore` MCP tool is available, use it for structural questions (how X works, who calls Y, what breaks if Z changes) before grepping or reading files. Never run codegraph through `npx` or a global install.
-- Browser: the `playwright` MCP server (`scripts/playwright-mcp.mjs`, a visible Edge with an in-memory profile) is for checking the interface of the running app during apply and verify, such as the `[MANUAL]` interface tasks. Open only `localhost`, `127.0.0.1` or `[::1]`, never external sites or `file://`, and never use `browser_run_code_unsafe`; a hook blocks all of these. Snapshots show what is typed in password fields: never reuse a credential you see in the browser. Tests that need accounts use the invented ones of `npm run e2e:db`. Never run it through `npx` or a global install.
+- Browser: the `playwright` MCP server (`scripts/playwright-mcp.mjs`, a visible Edge with an in-memory profile) is for checking the interface of the running app during apply and verify, such as the `[MANUAL]` interface tasks. Open only `localhost`, `127.0.0.1` or `[::1]`, never external sites or `file://`, and never use `browser_run_code_unsafe`; a hook blocks all of these. Snapshots show what is typed in password fields: never reuse a credential you see in the browser. Tests that need accounts use the invented ones of `npm run e2e:db`. Screenshots and other files go only to `.playwright-mcp/` (the server's output folder, ignored by git); any other path is refused. Never run it through `npx` or a global install.
 
 ## Where to look
 

@@ -48,6 +48,8 @@ Por eso los tags van de dos en dos ([ADR-0001](docs/decisions/ADR-0001-versionad
 | `harness-v1.1.0` | Un sub-issue y una PR por change, y el explore opcional. Sigue sin producto: es el punto de partida para tu proyecto. |
 | `slice-S-01` | El slice S-01 «Instalar y entrar» cerrado: arranque, instalación y acceso, y cambio de contraseña. |
 | `harness-v1.2.0` | Lo que enseñó S-01: ocho fallos registrados, de FAIL-0001 a FAIL-0008, con su prevención, y `npm run e2e:db` para probar con cuentas inventadas. |
+| `slice-S-02` | El slice S-02 «Apuntar un gasto y ver los míos» cerrado: alta de gastos, y lista y detalle de los propios. |
+| `harness-v1.3.0` | Lo que enseñó S-02: de FAIL-0009 a FAIL-0013. Entre ellos, un fallo de la propia `harness-v1.2.0` (dos reglas que OpenSpec ignoraba), y un check que pregunta a OpenSpec si entiende `config.yaml`. |
 
 ## Cómo recorrer el repo
 

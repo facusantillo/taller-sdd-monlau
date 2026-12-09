@@ -28,3 +28,8 @@ Cada fallo que se registra termina en algo duradero: un test, un check, un hook 
 | [FAIL-0006](FAIL-0006-credencial-vista-en-navegador.md) | El agente intentó usar una contraseña vista en el navegador. | Regla del navegador en `AGENTS.md`; `npm run e2e:db` |
 | [FAIL-0007](FAIL-0007-job-ci-no-exigido.md) | Un job del CI no estaba entre los checks exigidos. | Ruleset corregido; nota en `ci.yml` y `AGENTS.md` |
 | [FAIL-0008](FAIL-0008-entorno-de-prueba-improvisado.md) | El agente improvisó un entorno de prueba sin preguntar. | `npm run e2e:db` (`scripts/e2e-db.mjs`) |
+| [FAIL-0009](FAIL-0009-guia-de-openspec-ignorada.md) | OpenSpec ignoró toda la guía de `apply` y `archive` por dos entradas mal formadas. | `scripts/check_openspec_config.mjs`; los avisos que ignoran algo son hallazgos |
+| [FAIL-0010](FAIL-0010-push-permitido-y-bloqueado.md) | `AGENTS.md` permitía el push si se pedía; el hook no. | `AGENTS.md` dice lo mismo que el hook: el agente nunca hace push |
+| [FAIL-0011](FAIL-0011-procesos-huerfanos.md) | Al parar la app en segundo plano, `tsx` y Vite siguieron escuchando. | Parar el árbol de procesos y comprobar los puertos (`AGENTS.md`) |
+| [FAIL-0012](FAIL-0012-gate-local-con-el-indice.md) | El SDD gate en local se probó con el archivado solo en el índice. | El comando del gate y cuándo se ejecuta, en `AGENTS.md` |
+| [FAIL-0013](FAIL-0013-capturas-fuera-de-carpeta.md) | Las capturas del navegador fallaron fuera de su carpeta. | `.playwright-mcp/` como única carpeta, en `AGENTS.md` |
