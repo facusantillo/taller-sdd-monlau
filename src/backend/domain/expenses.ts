@@ -1,0 +1,104 @@
+import { addDays, isLocalDate, type LocalDate, type YearMonth } from "./calendar.js";
+
+/** The fixed, closed list of categories (D-07). API codes in English; the interface shows them in Spanish. */
+export const CATEGORIES = ["MEALS_ALLOWANCE", "TRAVEL", "OFFICE_SUPPLIES", "CLIENT_MEALS", "OTHER"] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+/** Largest amount: the limit of the 32-bit integer column, a technical bound, not a business cap (D-71). */
+export const AMOUNT_CENTS_MAX = 2_147_483_647;
+export const CONCEPT_MAX_LENGTH = 200;
+/** A date older than this many days before today is refused (D-09). */
+export const MAX_DATE_AGE_DAYS = 90;
+
+export type ExpenseStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+/** What the person sends for an expense, once the API has checked the JSON type of each field. */
+export interface ExpenseInput {
+  date: string;
+  amountCents: number;
+  category: string;
+  concept: string;
+}
+
+/** The data of an expense after its rules: a real day, a valid amount and category, a trimmed concept. */
+export interface ExpenseData {
+  date: LocalDate;
+  amountCents: number;
+  category: Category;
+  concept: string;
+}
+
+/** One broken rule, per field (D-71). */
+export type ExpenseViolation =
+  | { field: "date"; code: "INVALID" | "DATE_IN_FUTURE" | "DATE_TOO_OLD" }
+  | { field: "amountCents"; code: "INVALID" | "AMOUNT_NOT_POSITIVE" }
+  | { field: "category"; code: "UNKNOWN_CATEGORY" }
+  | { field: "concept"; code: "REQUIRED" | "CONCEPT_LENGTH" };
+
+export type ExpenseDataCheck = { ok: true; value: ExpenseData } | { ok: false; violations: ExpenseViolation[] };
+
+const isCategory = (value: string): value is Category => (CATEGORIES as readonly string[]).includes(value);
+
+function checkDate(date: string, today: LocalDate): ExpenseViolation | null {
+  if (!isLocalDate(date)) return { field: "date", code: "INVALID" };
+  if (date > today) return { field: "date", code: "DATE_IN_FUTURE" };
+  if (date < addDays(today, -MAX_DATE_AGE_DAYS)) return { field: "date", code: "DATE_TOO_OLD" };
+  return null;
+}
+
+function checkAmount(amountCents: number): ExpenseViolation | null {
+  if (!Number.isInteger(amountCents) || amountCents > AMOUNT_CENTS_MAX) return { field: "amountCents", code: "INVALID" };
+  if (amountCents <= 0) return { field: "amountCents", code: "AMOUNT_NOT_POSITIVE" };
+  return null;
+}
+
+function checkConcept(concept: string): ExpenseViolation | null {
+  if (concept.length === 0) return { field: "concept", code: "REQUIRED" };
+  if (concept.length > CONCEPT_MAX_LENGTH) return { field: "concept", code: "CONCEPT_LENGTH" };
+  return null;
+}
+
+/**
+ * Rules of an expense's data (D-06 to D-09, D-71), all fields at once so every
+ * error is reported in one go, in the order date, amountCents, category,
+ * concept. "today" is the current day in the installation's time zone (D-29);
+ * exactly 90 days old is accepted. The concept is trimmed before its rules.
+ */
+export function checkExpenseData(data: ExpenseInput, today: LocalDate): ExpenseDataCheck {
+  const concept = data.concept.trim();
+  const violations = [
+    checkDate(data.date, today),
+    checkAmount(data.amountCents),
+    isCategory(data.category) ? null : ({ field: "category", code: "UNKNOWN_CATEGORY" } as const),
+    checkConcept(concept),
+  ].filter((v): v is ExpenseViolation => v !== null);
+
+  if (violations.length > 0) return { ok: false, violations };
+  return { ok: true, value: { date: data.date, amountCents: data.amountCents, category: data.category as Category, concept } };
+}
+
+/** A valid expense ready to store: its author, its period and the instant it was recorded. */
+export interface NewExpense extends ExpenseData {
+  authorId: string;
+  period: YearMonth;
+  createdAt: Date;
+}
+
+/** A stored expense, with the name of its author. */
+export interface Expense extends ExpenseData {
+  id: string;
+  period: YearMonth;
+  status: ExpenseStatus;
+  author: { id: string; name: string };
+  createdAt: Date;
+}
+
+/** Port: the stored expenses and their history (D-33). Implemented in infrastructure. */
+export interface ExpenseRepository {
+  /**
+   * In one transaction: creates the expense as PENDING and its CREATED event,
+   * with the author as actor and createdAt as its instant, so the stored
+   * status always matches the last event (D-73).
+   */
+  create(input: NewExpense): Promise<Expense>;
+}

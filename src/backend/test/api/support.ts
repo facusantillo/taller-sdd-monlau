@@ -5,6 +5,7 @@ import type { Authenticate } from "../../application/authenticate.js";
 import type { ChangePassword } from "../../application/change-password.js";
 import type { Login } from "../../application/login.js";
 import type { Logout } from "../../application/logout.js";
+import type { RegisterExpense } from "../../application/register-expense.js";
 import { type AppDependencies, createApp } from "../../api/app.js";
 import type { Logger } from "../../api/logger.js";
 
@@ -32,6 +33,7 @@ export const unreachableLogin: Login = unreachable("login");
 export const unreachableAuthenticate: Authenticate = unreachable("authenticate");
 export const unreachableLogout: Logout = unreachable("logout");
 export const unreachableChangePassword: ChangePassword = unreachable("changePassword");
+export const unreachableRegisterExpense: RegisterExpense = unreachable("registerExpense");
 
 /**
  * createApp with harmless defaults: a healthy service, a spy logger and
@@ -45,6 +47,7 @@ export function testApp(deps: Partial<AppDependencies> = {}): Express {
     authenticate: unreachableAuthenticate,
     logout: unreachableLogout,
     changePassword: unreachableChangePassword,
+    registerExpense: unreachableRegisterExpense,
     ...deps,
   });
 }

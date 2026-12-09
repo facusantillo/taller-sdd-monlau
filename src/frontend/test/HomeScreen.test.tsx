@@ -28,9 +28,18 @@ function setup(profile: Profile, fetchMock: ReturnType<typeof vi.fn> = vi.fn(), 
   vi.stubGlobal("fetch", fetchMock);
   const onLoggedOut = vi.fn();
   const onChangePassword = vi.fn();
+  const onNewExpense = vi.fn();
   const user = userEvent.setup();
-  render(<HomeScreen profile={profile} onLoggedOut={onLoggedOut} onChangePassword={onChangePassword} notice={notice} />);
-  return { onLoggedOut, onChangePassword, user, fetchMock };
+  render(
+    <HomeScreen
+      profile={profile}
+      onLoggedOut={onLoggedOut}
+      onChangePassword={onChangePassword}
+      onNewExpense={onNewExpense}
+      notice={notice}
+    />,
+  );
+  return { onLoggedOut, onChangePassword, onNewExpense, user, fetchMock };
 }
 
 describe("Pantalla de inicio", () => {
@@ -113,5 +122,14 @@ describe("Pantalla de inicio", () => {
     expect(await screen.findByText("El servicio no está disponible. Inténtalo de nuevo en unos minutos.")).toBeTruthy();
     expect(onLoggedOut).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { name: "Hola, Ana López" })).toBeTruthy();
+  });
+
+  it("Formulario para apuntar un gasto: el inicio ofrece «Apuntar gasto» y pulsarlo lo abre", async () => {
+    const { user, onNewExpense, fetchMock } = setup(MEMBER);
+
+    await user.click(screen.getByRole("button", { name: "Apuntar gasto" }));
+
+    expect(onNewExpense).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

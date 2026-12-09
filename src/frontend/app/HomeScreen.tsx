@@ -5,18 +5,20 @@ const ROLE_NAMES: Record<Role, string> = { MANAGER: "Responsable", MEMBER: "Miem
 
 /**
  * Home screen, only without a temporary password (D-69): who is in, their
- * role, an optional notice (such as a password just changed), and the buttons
- * to change the password and to log out.
+ * role, an optional notice (such as a password just changed or an expense just
+ * recorded), and the buttons to record an expense, change the password and log out.
  */
 export function HomeScreen({
   profile,
   onLoggedOut,
   onChangePassword,
+  onNewExpense,
   notice,
 }: {
   profile: Profile;
   onLoggedOut: () => void;
   onChangePassword: () => void;
+  onNewExpense: () => void;
   notice?: string | undefined;
 }) {
   return (
@@ -29,6 +31,9 @@ export function HomeScreen({
         </p>
       )}
       <div className="page__actions">
+        <button className="button" type="button" onClick={onNewExpense}>
+          Apuntar gasto
+        </button>
         <button className="button button--secondary" type="button" onClick={onChangePassword}>
           Cambiar contraseña
         </button>

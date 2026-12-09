@@ -2,6 +2,7 @@ import { createAuthenticate } from "../../application/authenticate.js";
 import { createChangePassword } from "../../application/change-password.js";
 import { createLogin } from "../../application/login.js";
 import { createLogout } from "../../application/logout.js";
+import { createRegisterExpense } from "../../application/register-expense.js";
 import { type Account, PASSWORD_CHANGE_LIMITS } from "../../domain/accounts.js";
 import { FailureLimiter } from "../../domain/failure-limiter.js";
 import { LoginThrottle } from "../../domain/login-throttle.js";
@@ -10,6 +11,8 @@ import { RandomSessionTokens } from "../../infrastructure/security/session-token
 import { FixedClock } from "../support/fixed-clock.js";
 import {
   InMemoryAccountRepository,
+  InMemoryExpenseRepository,
+  InMemoryPeriodRepository,
   InMemorySessionRepository,
   InMemoryStore,
 } from "../support/in-memory-repositories.js";
@@ -17,7 +20,7 @@ import { testApp } from "./support.js";
 
 /**
  * The real account services over in-memory repositories, a fixed clock and the
- * real session tokens, for the endpoint tests of the session routes.
+ * real session tokens, for the endpoint tests of the routes that need a session.
  */
 export async function authHarness() {
   const store = new InMemoryStore();
@@ -45,13 +48,19 @@ export async function authHarness() {
     hasher,
     limiter: new FailureLimiter(clock, PASSWORD_CHANGE_LIMITS),
   });
+  const registerExpense = createRegisterExpense({
+    expenses: new InMemoryExpenseRepository(store),
+    periods: new InMemoryPeriodRepository(store),
+    clock,
+    timeZone: "Europe/Madrid",
+  });
 
   return {
     store,
     clock,
     tokens,
     authenticate,
-    app: () => testApp({ login, authenticate, logout, changePassword }),
+    app: () => testApp({ login, authenticate, logout, changePassword, registerExpense }),
     async addAccount(email: string, password: string, extra: Partial<Account> = {}): Promise<Account> {
       return store.addAccount({ email, passwordHash: await hasher.hash(password), ...extra });
     },

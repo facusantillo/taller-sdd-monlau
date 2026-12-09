@@ -18,6 +18,6 @@ export function integrationClient(): { prisma: PrismaClient; schema: string } {
 /** Empties every table of the run's schema, so each test starts from nothing. */
 export async function resetTables(prisma: PrismaClient, schema: string): Promise<void> {
   await prisma.$executeRawUnsafe(
-    `TRUNCATE TABLE "${schema}"."sessions", "${schema}"."users", "${schema}"."installation" CASCADE`,
+    `TRUNCATE TABLE "${schema}"."expense_events", "${schema}"."expenses", "${schema}"."sessions", "${schema}"."users", "${schema}"."installation" CASCADE`,
   );
 }

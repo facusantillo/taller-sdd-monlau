@@ -29,6 +29,8 @@ model User {
   mustChangePassword Boolean   @default(true)
   createdAt          DateTime  @default(now()) @db.Timestamptz(3)
   sessions           Session[]
+  expenses           Expense[]
+  expenseEvents      ExpenseEvent[]
 
   @@map("users")
 }
@@ -53,4 +55,67 @@ model Installation {
   installedAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@map("installation")
+}
+
+/// Fixed, closed list of categories (D-07). API codes in English.
+enum ExpenseCategory {
+  MEALS_ALLOWANCE
+  TRAVEL
+  OFFICE_SUPPLIES
+  CLIENT_MEALS
+  OTHER
+}
+
+enum ExpenseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ExpenseEventType {
+  CREATED
+  APPROVED
+  REJECTED
+  REVERTED
+}
+
+/// An expense of a team member (D-06, D-73). Its status is always the result of its last event (D-33).
+model Expense {
+  id          String          @id @default(uuid()) @db.Uuid
+  authorId    String          @db.Uuid
+  author      User            @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  /// Calendar day without time (D-29): converted only in the repository, in UTC.
+  date        DateTime        @db.Date
+  /// Integer cents, greater than 0 (D-32).
+  amountCents Int
+  category    ExpenseCategory
+  concept     String          @db.VarChar(200)
+  /// Accounting period, YYYY-MM, assigned by the system (D-11).
+  period      String          @db.Char(7)
+  status      ExpenseStatus
+  /// Written from the injected clock, not by the database (D-73).
+  createdAt   DateTime        @db.Timestamptz(3)
+  updatedAt   DateTime        @db.Timestamptz(3)
+  events      ExpenseEvent[]
+
+  @@index([authorId, period])
+  @@index([period, status])
+  @@map("expenses")
+}
+
+/// The history of an expense: events are only added, never changed (D-33).
+model ExpenseEvent {
+  id        String           @id @default(uuid()) @db.Uuid
+  expenseId String           @db.Uuid
+  /// Deleting a pending expense deletes its history (D-34).
+  expense   Expense          @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  type      ExpenseEventType
+  actorId   String           @db.Uuid
+  actor     User             @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  at        DateTime         @db.Timestamptz(3)
+  /// Required in REJECTED and REVERTED.
+  reason    String?          @db.VarChar(500)
+
+  @@index([expenseId, at])
+  @@map("expense_events")
 }

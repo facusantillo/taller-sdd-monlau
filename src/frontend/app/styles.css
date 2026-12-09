@@ -102,6 +102,12 @@ body {
   background: #ffffff;
 }
 
+/* Some mobile browsers give date inputs an intrinsic width wider than 360 px. */
+input[type="date"].field__input {
+  display: block;
+  min-width: 0;
+}
+
 .field__input:focus-visible {
   outline: 2px solid #0969da;
   outline-offset: 1px;
