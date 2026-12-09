@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   MESSAGES,
   createSql,
@@ -7,6 +10,7 @@ import {
   databaseUrl,
   down,
   dropSql,
+  fileStore,
   newState,
   runScript,
   setupEnv,
@@ -174,4 +178,38 @@ test("the summary lists both managers with their temporary passwords and how to 
   const text = summary(state).join("\n");
   for (const m of state.managers) assert.match(text, new RegExp(`${m.email}>: ${m.temporaryPassword}`));
   assert.match(text, /npm run e2e:db -- down/);
+});
+
+test("the file store leaves no empty .e2e folder behind after remove", () => {
+  const root = mkdtempSync(join(tmpdir(), "e2e-store-"));
+  try {
+    const store = fileStore(root);
+    store.write({ database: "e2e_1" });
+    assert.deepEqual(store.read(), { database: "e2e_1" });
+    store.remove();
+    assert.equal(store.read(), null);
+    assert.equal(existsSync(join(root, ".e2e")), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the file store keeps .e2e if something else is still in it", () => {
+  const root = mkdtempSync(join(tmpdir(), "e2e-store-"));
+  try {
+    const store = fileStore(root);
+    store.write({ database: "e2e_1" });
+    writeFileSync(join(root, ".e2e", "notes.txt"), "keep me");
+    store.remove();
+    assert.equal(store.read(), null);
+    assert.equal(existsSync(join(root, ".e2e", "notes.txt")), true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the summary says the installation's notice about .env does not apply here", () => {
+  const text = summary(newState({ now: NOW, secret })).join("\n");
+  assert.match(text, /Ignora el aviso de la instalación/);
+  assert.match(text, /\.e2e\/state\.json/);
 });

@@ -21,7 +21,7 @@
 
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -109,6 +109,7 @@ export function summary(state) {
     `Base de prueba ${state.database} lista (estado en ${STATE_FILE}).`,
     "Responsables, con contraseña temporal (inventadas: úsalas solo aquí):",
     ...state.managers.map((m) => `  - ${m.name} <${m.email}>: ${m.temporaryPassword}`),
+    `Ignora el aviso de la instalación sobre borrar las contraseñas del .env: estas nunca han estado allí, solo en ${STATE_FILE}.`,
     "Arranca la aplicación contra ella con npm run e2e:db -- run dev (o run start).",
     "Al terminar, bórrala con npm run e2e:db -- down.",
   ];
@@ -188,7 +189,8 @@ function runCommand(root) {
     });
 }
 
-function fileStore(root) {
+/** The state in .e2e/state.json. remove() also drops .e2e/ if it is left empty. */
+export function fileStore(root) {
   const path = resolve(root, STATE_FILE);
   return {
     read: () => (existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null),
@@ -196,7 +198,14 @@ function fileStore(root) {
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, `${JSON.stringify(state, null, 2)}\n`);
     },
-    remove: () => rmSync(path, { force: true }),
+    remove: () => {
+      rmSync(path, { force: true });
+      try {
+        rmdirSync(dirname(path));
+      } catch {
+        // Not empty (someone left something there) or already gone: keep it.
+      }
+    },
   };
 }
 
