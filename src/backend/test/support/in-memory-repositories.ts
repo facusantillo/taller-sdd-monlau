@@ -1,6 +1,14 @@
 import { randomUUID } from "node:crypto";
 import type { Account, AccountRepository, PasswordChange } from "../../domain/accounts.js";
-import type { Expense, ExpenseRepository, ExpenseStatus, NewExpense } from "../../domain/expenses.js";
+import type {
+  Expense,
+  ExpenseDetail,
+  ExpenseEventType,
+  ExpenseListFilter,
+  ExpenseRepository,
+  ExpenseStatus,
+  NewExpense,
+} from "../../domain/expenses.js";
 import type { InstallationRepository, NewManager } from "../../domain/installation.js";
 import type { PeriodRepository, PeriodState } from "../../domain/periods.js";
 import type { SessionRecord, SessionRepository, SessionTokens } from "../../domain/sessions.js";
@@ -16,7 +24,7 @@ export type StoredExpense = Omit<Expense, "author"> & { authorId: string; update
 export interface StoredExpenseEvent {
   id: string;
   expenseId: string;
-  type: "CREATED" | "APPROVED" | "REJECTED" | "REVERTED";
+  type: ExpenseEventType;
   actorId: string;
   at: Date;
   reason: string | null;
@@ -42,6 +50,36 @@ export class InMemoryStore {
     };
     this.accounts.push(account);
     return account;
+  }
+
+  /**
+   * Seeds a stored expense, with any status, and its CREATED event at
+   * createdAt, as if it had been recorded (and decided) earlier.
+   */
+  addExpense(data: Partial<StoredExpense> & Pick<StoredExpense, "authorId">): StoredExpense {
+    const createdAt = data.createdAt ?? new Date("2026-12-09T09:00:00Z");
+    const expense: StoredExpense = {
+      id: randomUUID(),
+      date: "2026-12-05",
+      amountCents: 1250,
+      category: "MEALS_ALLOWANCE",
+      concept: "Comida en Zaragoza",
+      period: "2026-12",
+      status: "PENDING",
+      updatedAt: createdAt,
+      ...data,
+      createdAt,
+    };
+    this.expenses.push(expense);
+    this.addEvent({ expenseId: expense.id, type: "CREATED", actorId: expense.authorId, at: createdAt });
+    return expense;
+  }
+
+  /** Seeds one more event of an expense's history. */
+  addEvent(data: Omit<StoredExpenseEvent, "id" | "reason"> & { reason?: string | null }): StoredExpenseEvent {
+    const event: StoredExpenseEvent = { id: randomUUID(), reason: null, ...data };
+    this.expenseEvents.push(event);
+    return event;
   }
 }
 
@@ -134,8 +172,39 @@ export class InMemoryExpenseRepository implements ExpenseRepository {
     const stored: StoredExpense = { id: randomUUID(), ...data, authorId, status, createdAt, updatedAt: createdAt };
     this.store.expenses.push(stored);
     this.store.expenseEvents.push({ id: randomUUID(), expenseId: stored.id, type: "CREATED", actorId: authorId, at: createdAt, reason: null });
-    const { authorId: _authorId, updatedAt: _updatedAt, ...expense } = stored;
-    return { ...expense, author: { id: author.id, name: author.name } };
+    return this.toExpense(stored);
+  }
+
+  /** Same order as the Prisma query (D-79): date desc, createdAt desc, id asc. */
+  async list({ authorId, period, status }: ExpenseListFilter): Promise<Expense[]> {
+    return this.store.expenses
+      .filter((e) => e.authorId === authorId && (period === undefined || e.period === period) && (status === undefined || e.status === status))
+      .sort(
+        (a, b) =>
+          b.date.localeCompare(a.date) || b.createdAt.getTime() - a.createdAt.getTime() || a.id.localeCompare(b.id),
+      )
+      .map((e) => this.toExpense(e));
+  }
+
+  async findDetail(id: string): Promise<ExpenseDetail | null> {
+    const stored = this.store.expenses.find((e) => e.id === id);
+    if (!stored) return null;
+    const history = this.store.expenseEvents
+      .filter((ev) => ev.expenseId === id)
+      .sort((a, b) => a.at.getTime() - b.at.getTime() || a.id.localeCompare(b.id))
+      .map(({ type, actorId, at, reason }) => ({ type, actor: this.person(actorId), at, reason }));
+    return { ...this.toExpense(stored), history };
+  }
+
+  private person(id: string): { id: string; name: string } {
+    const account = this.store.accounts.find((a) => a.id === id);
+    if (!account) throw new Error(`No existe la cuenta ${id}`);
+    return { id: account.id, name: account.name };
+  }
+
+  private toExpense(stored: StoredExpense): Expense {
+    const { authorId, updatedAt: _updatedAt, ...expense } = stored;
+    return { ...expense, author: this.person(authorId) };
   }
 }
 

@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../app/App";
 
-// The expense form inside App (D-75): from home and back, with the notice.
+// The expense form inside App (D-75, D-81): from home and back, or on to
+// "Mis gastos" of the expense's period with the notice.
 
 const PROFILE = { id: "u1", name: "Ana López", email: "ana@ejemplo.es", role: "MANAGER", mustChangePassword: false };
 const EXPENSE = {
@@ -28,6 +29,7 @@ function api(postExpense: () => Response) {
     if (key === "GET /api/v1/health") return jsonResponse(200, { status: "ok" });
     if (key === "GET /api/v1/me") return jsonResponse(200, PROFILE);
     if (key === "POST /api/v1/expenses") return postExpense();
+    if (key.startsWith("GET /api/v1/expenses?")) return jsonResponse(200, { expenses: [EXPENSE] });
     throw new Error(`Petición inesperada: ${key}`);
   });
 }
@@ -68,13 +70,17 @@ describe("Formulario de alta en la aplicación", () => {
     expect(fetchMock).not.toHaveBeenCalledWith("/api/v1/expenses", expect.anything());
   });
 
-  it("Aviso del gasto apuntado: vuelve al inicio con importe, categoría y periodo", async () => {
-    const { fillAndSubmit } = await openForm();
+  it("Aviso del gasto apuntado: va a «Mis gastos» del periodo, con Todos, el aviso y la lista pedida de nuevo", async () => {
+    const { fillAndSubmit, fetchMock } = await openForm();
 
     await fillAndSubmit();
 
-    expect(await screen.findByRole("heading", { name: "Hola, Ana López" })).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toBe("Gasto apuntado: 12,50 € en Dietas, periodo diciembre de 2026.");
+    expect(await screen.findByRole("heading", { level: 1, name: "Mis gastos" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "diciembre de 2026" })).toBeTruthy();
+    expect((screen.getByLabelText("Estado") as HTMLSelectElement).value).toBe("ALL");
+    expect(screen.getByText("Gasto apuntado: 12,50 € en Dietas, periodo diciembre de 2026.")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /Comida en Zaragoza/ })).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith("/api/v1/expenses?period=2026-12", expect.objectContaining({ method: "GET" }));
   });
 
   it("Periodo distinto del mes de la fecha: el aviso lo dice", async () => {
@@ -82,9 +88,11 @@ describe("Formulario de alta en la aplicación", () => {
 
     await fillAndSubmit();
 
-    expect((await screen.findByRole("status")).textContent).toBe(
-      "Gasto apuntado: 12,50 € en Dietas, periodo diciembre de 2026 (su fecha es de noviembre de 2026).",
-    );
+    expect(await screen.findByRole("heading", { level: 1, name: "Mis gastos" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "diciembre de 2026" })).toBeTruthy();
+    expect(
+      screen.getByText("Gasto apuntado: 12,50 € en Dietas, periodo diciembre de 2026 (su fecha es de noviembre de 2026)."),
+    ).toBeTruthy();
   });
 
   it("La sesión había caducado: un 401 lleva a la pantalla de acceso", async () => {

@@ -1,6 +1,13 @@
 import type { LocalDate } from "../../domain/calendar.js";
-import type { Expense, ExpenseRepository, NewExpense } from "../../domain/expenses.js";
-import type { PrismaClient } from "./generated/client.js";
+import type {
+  Expense,
+  ExpenseDetail,
+  ExpenseListFilter,
+  ExpenseRepository,
+  ExpenseStatus,
+  NewExpense,
+} from "../../domain/expenses.js";
+import type { ExpenseCategory, PrismaClient } from "./generated/client.js";
 
 /** A calendar day as the Date Prisma writes to a DATE column: midnight UTC, never the process time zone (D-73). */
 function toDbDate(date: LocalDate): Date {
@@ -10,6 +17,35 @@ function toDbDate(date: LocalDate): Date {
 /** The calendar day of a DATE column, read back in UTC. */
 function fromDbDate(date: Date): LocalDate {
   return date.toISOString().slice(0, 10);
+}
+
+const AUTHOR = { select: { id: true, name: true } } as const;
+
+/** A row of the expenses table with its author, as every query here reads it. */
+interface ExpenseRow {
+  id: string;
+  date: Date;
+  amountCents: number;
+  category: ExpenseCategory;
+  concept: string;
+  period: string;
+  status: ExpenseStatus;
+  author: { id: string; name: string };
+  createdAt: Date;
+}
+
+function toExpense(row: ExpenseRow): Expense {
+  return {
+    id: row.id,
+    date: fromDbDate(row.date),
+    amountCents: row.amountCents,
+    category: row.category,
+    concept: row.concept,
+    period: row.period,
+    status: row.status,
+    author: row.author,
+    createdAt: row.createdAt,
+  };
 }
 
 export class PrismaExpenseRepository implements ExpenseRepository {
@@ -33,18 +69,37 @@ export class PrismaExpenseRepository implements ExpenseRepository {
         updatedAt: createdAt,
         events: { create: { type: "CREATED", actorId: authorId, at: createdAt } },
       },
-      include: { author: { select: { id: true, name: true } } },
+      include: { author: AUTHOR },
     });
+    return toExpense(row);
+  }
+
+  /**
+   * One query with the author's name (D-79). The index (authorId, period)
+   * serves it with and without a period. The id only makes the order total.
+   */
+  async list({ authorId, period, status }: ExpenseListFilter): Promise<Expense[]> {
+    const rows = await this.prisma.expense.findMany({
+      where: { authorId, ...(period !== undefined && { period }), ...(status !== undefined && { status }) },
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "asc" }],
+      include: { author: AUTHOR },
+    });
+    return rows.map(toExpense);
+  }
+
+  /** One query with the author and each actor's name; the history by instant (D-33, D-79). The id must be a UUID. */
+  async findDetail(id: string): Promise<ExpenseDetail | null> {
+    const row = await this.prisma.expense.findUnique({
+      where: { id },
+      include: {
+        author: AUTHOR,
+        events: { orderBy: [{ at: "asc" }, { id: "asc" }], include: { actor: AUTHOR } },
+      },
+    });
+    if (!row) return null;
     return {
-      id: row.id,
-      date: fromDbDate(row.date),
-      amountCents: row.amountCents,
-      category: row.category,
-      concept: row.concept,
-      period: row.period,
-      status: row.status,
-      author: row.author,
-      createdAt: row.createdAt,
+      ...toExpense(row),
+      history: row.events.map(({ type, actor, at, reason }) => ({ type, actor, at, reason })),
     };
   }
 }

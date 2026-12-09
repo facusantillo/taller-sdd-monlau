@@ -125,11 +125,13 @@ export interface ExpenseData {
   concept: string;
 }
 
+export type ExpenseStatus = "PENDING" | "APPROVED" | "REJECTED";
+
 /** An expense as the API returns it (D-74). */
 export interface Expense extends ExpenseData {
   id: string;
   period: string;
-  status: "PENDING" | "APPROVED" | "REJECTED";
+  status: ExpenseStatus;
   author: { id: string; name: string };
   createdAt: string;
 }
@@ -171,6 +173,57 @@ export async function registerExpense(data: ExpenseData): Promise<RegisterExpens
   });
   if (res?.status === 201) return { kind: "ok", expense: (await res.json()) as Expense };
   if (res?.status === 400) return { kind: "invalid", errors: await fieldErrors(res) };
+  if (res?.status === 401) return { kind: "unauthenticated" };
+  return { kind: "unavailable" };
+}
+
+/** One entry of an expense's history (D-33, D-80). */
+export interface ExpenseEvent {
+  type: "CREATED" | "APPROVED" | "REJECTED" | "REVERTED";
+  actor: { id: string; name: string };
+  at: string;
+  reason: string | null;
+}
+
+/** An expense with its history in chronological order (D-80). */
+export interface ExpenseDetail extends Expense {
+  history: ExpenseEvent[];
+}
+
+export type ListExpensesResult = { kind: "ok"; expenses: Expense[] } | { kind: "unauthenticated" } | { kind: "unavailable" };
+
+export type GetExpenseResult =
+  | { kind: "ok"; expense: ExpenseDetail }
+  | { kind: "not-found" }
+  | { kind: "unauthenticated" }
+  | { kind: "unavailable" };
+
+/**
+ * GET /api/v1/expenses: the expenses of the person of the session in one
+ * period, optionally of one status (RF-10). A 403 cannot happen from the
+ * interface (it never asks for scope=all), so it is treated as unavailable, as
+ * in D-69.
+ */
+export async function listMyExpenses(
+  { period, status }: { period: string; status?: ExpenseStatus | undefined },
+  signal?: AbortSignal,
+): Promise<ListExpensesResult> {
+  const query = new URLSearchParams({ period, ...(status && { status }) });
+  const res = await send(`/api/v1/expenses?${query}`, { method: "GET", headers: JSON_ACCEPT, signal: signal ?? null });
+  if (res?.status === 200) return { kind: "ok", expenses: ((await res.json()) as { expenses: Expense[] }).expenses };
+  if (res?.status === 401) return { kind: "unauthenticated" };
+  return { kind: "unavailable" };
+}
+
+/** GET /api/v1/expenses/{id}: an expense with its history (RF-09); not-found if it does not exist or is not ours. */
+export async function getExpense(id: string, signal?: AbortSignal): Promise<GetExpenseResult> {
+  const res = await send(`/api/v1/expenses/${encodeURIComponent(id)}`, {
+    method: "GET",
+    headers: JSON_ACCEPT,
+    signal: signal ?? null,
+  });
+  if (res?.status === 200) return { kind: "ok", expense: (await res.json()) as ExpenseDetail };
+  if (res?.status === 404) return { kind: "not-found" };
   if (res?.status === 401) return { kind: "unauthenticated" };
   return { kind: "unavailable" };
 }

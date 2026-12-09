@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Estado | Aprobado |
-| Fecha | 2026-12-08 (actualizado 2026-12-08: `GET /api/v1/health`, errores comunes, capacidad `platform` y rutas de capas, en `add-project-bootstrap`; errores de `POST /api/v1/session` y límites de RK-09, en `add-installation-and-login`; `PUT /api/v1/me/password` y RK-09, en `add-password-change`; respuesta y detalles de error de `POST /api/v1/expenses`, en `add-expense-registration`) |
+| Fecha | 2026-12-08 (actualizado 2026-12-08: `GET /api/v1/health`, errores comunes, capacidad `platform` y rutas de capas, en `add-project-bootstrap`; errores de `POST /api/v1/session` y límites de RK-09, en `add-installation-and-login`; `PUT /api/v1/me/password` y RK-09, en `add-password-change`; respuesta y detalles de error de `POST /api/v1/expenses`, en `add-expense-registration`; 2026-12-09: respuesta, orden y errores de `GET /api/v1/expenses` y forma del detalle de `GET /api/v1/expenses/{id}`, en `add-my-expenses-list`) |
 | PRD | [01-prd.md](01-prd.md) |
 
 ## 1. Resumen de la solución
@@ -184,8 +184,8 @@ Errores comunes a todas las rutas:
 | Método | Ruta | Qué hace | Errores relevantes | RF |
 |---|---|---|---|---|
 | POST | `/api/v1/expenses` | Apunta un gasto `{ date, amountCents, category, concept }`; responde `201` con el gasto `{ id, date, amountCents, category, concept, period, status, author: { id, name }, createdAt }`. El concepto se guarda sin espacios al principio ni al final. | `400 VALIDATION_ERROR` (`REQUIRED` si falta o está vacío, también un concepto solo con espacios; `INVALID` si la forma o el tipo no son correctos, la fecha no existe o el importe no es entero o es mayor que 2.147.483.647; `DATE_IN_FUTURE`, `DATE_TOO_OLD`, `AMOUNT_NOT_POSITIVE`, `UNKNOWN_CATEGORY`, `CONCEPT_LENGTH`) | RF-01, RF-02, RF-03 |
-| GET | `/api/v1/expenses?period=&status=&authorId=&scope=mine\|all` | Lista sin paginación. `scope=mine` (por defecto) devuelve los gastos propios; `scope=all` y `authorId` son solo para responsables. Sin `period`, con `status=PENDING`, devuelve todos los Pendientes. | `403 FORBIDDEN` (miembro con `scope=all`) | RF-10, RF-11 |
-| GET | `/api/v1/expenses/{id}` | Detalle con el historial de eventos. | `404 NOT_FOUND` (inexistente o ajeno para un miembro) | RF-09, RF-12 |
+| GET | `/api/v1/expenses?period=&status=&authorId=&scope=mine\|all` | Lista sin paginación: responde `200 { expenses: [...] }`, cada gasto con la forma de la respuesta de `POST /api/v1/expenses`, ordenados por fecha descendente y, a igual fecha, del último apuntado al primero. `scope=mine` (por defecto) devuelve los gastos propios; `scope=all` y `authorId` son solo para responsables. `period` es obligatorio salvo con `status=PENDING`: sin `period`, con `status=PENDING`, devuelve todos los Pendientes. | `400 VALIDATION_ERROR` (`REQUIRED` en `period`; `INVALID` en `period`, `status` o `scope`), `403 FORBIDDEN` (miembro con `scope=all`) | RF-10, RF-11 |
+| GET | `/api/v1/expenses/{id}` | Detalle con el historial de eventos: el gasto con la forma de la respuesta de `POST /api/v1/expenses` y `history: [{ type, actor: { id, name }, at, reason }]` en orden cronológico, con `reason` `null` si no hay motivo. Lo ve quien lo apuntó y cualquier responsable. | `404 NOT_FOUND` (inexistente, `id` que no es un UUID, o ajeno para un miembro) | RF-09, RF-12 |
 | PUT | `/api/v1/expenses/{id}` | Edita un gasto Pendiente propio; recalcula el periodo. | `400 VALIDATION_ERROR`, `403 NOT_AUTHOR`, `404`, `409 INVALID_STATE`, `409 PERIOD_CLOSED` | RF-04 |
 | DELETE | `/api/v1/expenses/{id}` | Borra un gasto Pendiente propio; responde `204`. | `403 NOT_AUTHOR`, `404`, `409 INVALID_STATE` | RF-05 |
 | POST | `/api/v1/expenses/{id}/approve` | Aprueba (solo responsables). | `403 OWN_EXPENSE`, `404`, `409 INVALID_STATE`, `409 PERIOD_CLOSED` | RF-06 |

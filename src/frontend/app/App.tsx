@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { type Expense, fetchAvailability, getProfile, type Profile } from "./api/client";
 import { categoryLabel } from "./categories";
 import { ChangePasswordScreen, type ChangePasswordMode } from "./ChangePasswordScreen";
-import { monthLabel, monthOfDate } from "./dates";
+import { currentMonthInBrowser, monthLabel, monthOfDate } from "./dates";
+import { ExpenseDetailScreen } from "./ExpenseDetailScreen";
 import { ExpenseFormScreen } from "./ExpenseFormScreen";
 import { HomeScreen } from "./HomeScreen";
 import { LoginScreen } from "./LoginScreen";
 import { UNAVAILABLE_MESSAGE } from "./messages";
 import { formatEuros } from "./money";
+import { type ListPlace, MyExpensesScreen } from "./MyExpensesScreen";
 
 type AppState =
   | { screen: "checking" }
@@ -15,7 +17,12 @@ type AppState =
   | { screen: "login" }
   | { screen: "home"; profile: Profile; notice?: string }
   | { screen: "change-password"; profile: Profile; mode: ChangePasswordMode }
-  | { screen: "new-expense"; profile: Profile };
+  | { screen: "my-expenses"; profile: Profile; place: ListPlace; notice?: string }
+  | { screen: "expense-detail"; profile: Profile; id: string; place: ListPlace }
+  | { screen: "new-expense"; profile: Profile; origin: Origin };
+
+/** Where the expense form was opened from: Cancelar goes back there (D-81). */
+type Origin = { screen: "home" } | { screen: "my-expenses"; place: ListPlace };
 
 const PASSWORD_CHANGED = "Tu contraseña se ha cambiado.";
 
@@ -39,9 +46,12 @@ function entryState(profile: Profile): AppState {
 /**
  * Chooses the screen without a router (D-64, D-69): checking → unavailable, or
  * checking → login (GET /me says 401), required password change (200 with a
- * temporary password) or home (200). From home, the expense form, which goes
- * back home on Cancel or with a notice once recorded (D-75). The session check
- * runs only once the service answered, so both steps share the "checking" message.
+ * temporary password) or home (200). From home, the expense form (D-75) and
+ * "Mis gastos", which opens the detail of an expense and the form too (D-81).
+ * The form goes back where it came from on Cancel, and to "Mis gastos" of the
+ * expense's period with a notice once recorded. The list keeps its place
+ * (month and filter) across the detail and the form. The session check runs
+ * only once the service answered, so both steps share the "checking" message.
  */
 export function App() {
   const [state, setState] = useState<AppState>({ screen: "checking" });
@@ -76,7 +86,34 @@ export function App() {
           notice={state.notice}
           onLoggedOut={() => setState({ screen: "login" })}
           onChangePassword={() => setState({ screen: "change-password", profile, mode: "voluntary" })}
-          onNewExpense={() => setState({ screen: "new-expense", profile })}
+          onNewExpense={() => setState({ screen: "new-expense", profile, origin: { screen: "home" } })}
+          onMyExpenses={() =>
+            setState({ screen: "my-expenses", profile, place: { month: currentMonthInBrowser(), status: "ALL" } })
+          }
+        />
+      );
+    }
+    case "my-expenses": {
+      const { profile, place } = state;
+      return (
+        <MyExpensesScreen
+          place={place}
+          notice={state.notice}
+          onChangePlace={(next) => setState({ screen: "my-expenses", profile, place: next })}
+          onOpen={(id) => setState({ screen: "expense-detail", profile, id, place })}
+          onNewExpense={() => setState({ screen: "new-expense", profile, origin: { screen: "my-expenses", place } })}
+          onHome={() => setState({ screen: "home", profile })}
+          onLoggedOut={() => setState({ screen: "login" })}
+        />
+      );
+    }
+    case "expense-detail": {
+      const { profile, place } = state;
+      return (
+        <ExpenseDetailScreen
+          id={state.id}
+          onBack={() => setState({ screen: "my-expenses", profile, place })}
+          onLoggedOut={() => setState({ screen: "login" })}
         />
       );
     }
@@ -94,11 +131,20 @@ export function App() {
       );
     }
     case "new-expense": {
-      const { profile } = state;
+      const { profile, origin } = state;
       return (
         <ExpenseFormScreen
-          onRegistered={(expense) => setState({ screen: "home", profile, notice: expenseRecordedNotice(expense) })}
-          onCancel={() => setState({ screen: "home", profile })}
+          onRegistered={(expense) =>
+            setState({
+              screen: "my-expenses",
+              profile,
+              place: { month: expense.period, status: "ALL" },
+              notice: expenseRecordedNotice(expense),
+            })
+          }
+          onCancel={() =>
+            setState(origin.screen === "home" ? { screen: "home", profile } : { screen: "my-expenses", profile, place: origin.place })
+          }
           onLoggedOut={() => setState({ screen: "login" })}
         />
       );

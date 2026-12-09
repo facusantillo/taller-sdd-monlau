@@ -160,6 +160,161 @@ input[type="date"].field__input {
   background: #f6f8fa;
 }
 
+/* Mis gastos (D-81): month navigation, filter and the list, each expense a full-width button. */
+
+.month-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.month-nav .button {
+  flex: 1 1 8rem;
+  width: auto;
+}
+
+.month-nav .button:disabled {
+  cursor: not-allowed;
+}
+
+.month-nav__title {
+  flex: 1 1 100%;
+  order: -1;
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.expenses__filter {
+  max-width: 24rem;
+  margin-bottom: 1rem;
+}
+
+.expenses__failure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 24rem;
+}
+
+.expenses__empty {
+  margin: 0;
+  color: #57606a;
+}
+
+.expenses {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.expense {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.75rem 1rem;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  border: 1px solid #d0d7de;
+  border-radius: 0.5rem;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.expense:focus-visible {
+  outline: 2px solid #0969da;
+  outline-offset: 2px;
+}
+
+.expense__concept {
+  font-weight: 600;
+}
+
+.expense__amount {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.expense__meta {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+  color: #57606a;
+}
+
+.expense__status {
+  font-weight: 600;
+}
+
+.expense__status--approved {
+  color: #1a7f37;
+}
+
+.expense__status--rejected {
+  color: #cf222e;
+}
+
+/* Detail of an expense (D-81): label above value on a phone, side by side when there is room. */
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+
+.detail__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+.detail__label {
+  flex: 0 0 7rem;
+  font-weight: 600;
+}
+
+.detail__value {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.detail__author {
+  margin: 0 0 1rem;
+  color: #57606a;
+}
+
+.detail__history-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.history__type {
+  font-weight: 600;
+}
+
+.history__reason {
+  margin: 0.25rem 0 0;
+}
+
 @media (min-width: 48rem) {
   .page {
     padding: 3rem 2rem;

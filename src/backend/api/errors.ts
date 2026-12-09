@@ -14,6 +14,7 @@ export type ErrorCode =
   | "INVALID_CREDENTIALS"
   | "TOO_MANY_ATTEMPTS"
   | "PASSWORD_CHANGE_REQUIRED"
+  | "FORBIDDEN"
   | "INVALID_CURRENT_PASSWORD";
 
 export interface ErrorBody {

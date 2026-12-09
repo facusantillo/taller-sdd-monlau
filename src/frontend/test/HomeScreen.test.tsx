@@ -29,6 +29,7 @@ function setup(profile: Profile, fetchMock: ReturnType<typeof vi.fn> = vi.fn(), 
   const onLoggedOut = vi.fn();
   const onChangePassword = vi.fn();
   const onNewExpense = vi.fn();
+  const onMyExpenses = vi.fn();
   const user = userEvent.setup();
   render(
     <HomeScreen
@@ -36,10 +37,11 @@ function setup(profile: Profile, fetchMock: ReturnType<typeof vi.fn> = vi.fn(), 
       onLoggedOut={onLoggedOut}
       onChangePassword={onChangePassword}
       onNewExpense={onNewExpense}
+      onMyExpenses={onMyExpenses}
       notice={notice}
     />,
   );
-  return { onLoggedOut, onChangePassword, onNewExpense, user, fetchMock };
+  return { onLoggedOut, onChangePassword, onNewExpense, onMyExpenses, user, fetchMock };
 }
 
 describe("Pantalla de inicio", () => {
@@ -130,6 +132,16 @@ describe("Pantalla de inicio", () => {
     await user.click(screen.getByRole("button", { name: "Apuntar gasto" }));
 
     expect(onNewExpense).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+
+  it("Pantalla «Mis gastos»: el inicio ofrece «Mis gastos» y pulsarlo avisa, sin llamar a la API", async () => {
+    const { user, onMyExpenses, fetchMock } = setup(MEMBER);
+
+    await user.click(screen.getByRole("button", { name: "Mis gastos" }));
+
+    expect(onMyExpenses).toHaveBeenCalledTimes(1);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -1,3 +1,4 @@
+import type { Role } from "./accounts.js";
 import { addDays, isLocalDate, type LocalDate, type YearMonth } from "./calendar.js";
 
 /** The fixed, closed list of categories (D-07). API codes in English; the interface shows them in Spanish. */
@@ -93,6 +94,31 @@ export interface Expense extends ExpenseData {
   createdAt: Date;
 }
 
+export type ExpenseEventType = "CREATED" | "APPROVED" | "REJECTED" | "REVERTED";
+
+/** One entry of an expense's history (D-16, D-33): who did what, when, and why. */
+export interface ExpenseEvent {
+  type: ExpenseEventType;
+  actor: { id: string; name: string };
+  at: Date;
+  /** Only REJECTED and REVERTED carry a reason. */
+  reason: string | null;
+}
+
+/** An expense with its whole history. */
+export interface ExpenseDetail extends Expense {
+  /** In chronological order (D-33). */
+  history: ExpenseEvent[];
+}
+
+/** Which expenses of one author to list (D-41: no pagination). */
+export interface ExpenseListFilter {
+  authorId: string;
+  /** Absent only to list every PENDING expense of the author, of any period. */
+  period?: YearMonth | undefined;
+  status?: ExpenseStatus | undefined;
+}
+
 /** Port: the stored expenses and their history (D-33). Implemented in infrastructure. */
 export interface ExpenseRepository {
   /**
@@ -101,4 +127,13 @@ export interface ExpenseRepository {
    * status always matches the last event (D-73).
    */
   create(input: NewExpense): Promise<Expense>;
+  /** The author's expenses, newest date first and, on the same date, last created first (D-79). */
+  list(filter: ExpenseListFilter): Promise<Expense[]>;
+  /** The expense with its history in chronological order, or null if it does not exist. */
+  findDetail(id: string): Promise<ExpenseDetail | null>;
+}
+
+/** D-21: the author sees their own expense; a manager sees anyone's. */
+export function canSeeExpense(expense: Pick<Expense, "author">, viewer: { id: string; role: Role }): boolean {
+  return expense.author.id === viewer.id || viewer.role === "MANAGER";
 }
