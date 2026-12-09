@@ -186,7 +186,7 @@ Las rutas de los grupos 2 a 5 son relativas a `src/backend/`, y sus tests van en
   1. El texto «No hay gastos con esos filtros.» en «Pendientes de todos los meses» con persona: anotarlo en la sección 4 de `VALIDATION.md`.
   2. El aviso «Gasto borrado: …» en «Gastos del equipo» tras borrar un gasto propio: anotarlo en la sección 4.
   3. El RED de integración de `list` sin `authorId`, que no falló porque Prisma ignora un `undefined`: anotarlo en la fila TDD de `VALIDATION.md`.
-- [ ] 10.4 Redactar `openspec/changes/add-pending-review-list/VALIDATION.md` a partir de `docs/templates/VALIDATION.md`. Las secciones 1 a 9 se rellenan solo con lo que de verdad se ha ejecutado:
+- [x] 10.4 Redactar `openspec/changes/add-pending-review-list/VALIDATION.md` a partir de `docs/templates/VALIDATION.md`. Las secciones 1 a 9 se rellenan solo con lo que de verdad se ha ejecutado:
   - Cada escenario de las specs con su test.
   - G-01 a G-08 según apliquen: G-04 con los permisos de la lista y de `pending-count`; G-06 con 10.1. G-05, G-07 y G-08 no aplican: no hay reglas de fecha nuevas, ni escrituras, ni migraciones.
   - El gate del slice S-04 entero, porque este change lo cierra:
