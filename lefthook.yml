@@ -19,6 +19,9 @@ pre-commit:
     specs:
       glob: "openspec/**"
       run: npm run --silent check:specs
+    openspec-config:
+      glob: "openspec/config.yaml"
+      run: npm run --silent check:openspec-config
     pinned-deps:
       glob:
         - "package.json"

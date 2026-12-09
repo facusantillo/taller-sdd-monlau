@@ -141,9 +141,9 @@ operations:
       - Tick each tasks.md checkbox as soon as the task is done, not at the end.
       - If you find a gap or a contradiction in the spec or the design, stop and ask; do not resolve it yourself.
       - A red test is fixed in the implementation, never by weakening the test.
-      - List in VALIDATION.md section 4, "Decisiones del apply que la spec no fija", every small decision you took that the spec and the design do not fix (a text, a defensive check). Anything that changes the contract or a behaviour in the specs is a gap: stop and ask.
+      - List in VALIDATION.md section 4, "Decisiones del apply que la spec no fija", every small decision you took that the spec and the design do not fix (a text, a defensive check). Anything that changes the contract or a behaviour in the specs is a gap; stop and ask.
   archive:
     guidance:
       - Do not archive unless VALIDATION.md is signed by a person (section 10 filled in and the confirmation box ticked). The SDD gate in CI rejects the PR otherwise.
-      - Do not archive unless the "Verify" section of VALIDATION.md is filled in: /openspec-verify-change ran on the final state, and every finding left open has the person's decision. If it is missing, say so and stop.
+      - Do not archive unless the "Verify" section of VALIDATION.md is filled in; /openspec-verify-change ran on the final state, and every finding left open has the person's decision. If it is missing, say so and stop.
       - After archiving, check that the specs were synced to openspec/specs/.
