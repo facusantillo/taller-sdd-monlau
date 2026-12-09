@@ -5,9 +5,11 @@ import type { Authenticate } from "../../application/authenticate.js";
 import type { ChangePassword } from "../../application/change-password.js";
 import type { Login } from "../../application/login.js";
 import type { Logout } from "../../application/logout.js";
+import type { DeleteExpense } from "../../application/delete-expense.js";
 import type { GetExpense } from "../../application/get-expense.js";
 import type { ListExpenses } from "../../application/list-expenses.js";
 import type { RegisterExpense } from "../../application/register-expense.js";
+import type { UpdateExpense } from "../../application/update-expense.js";
 import { type AppDependencies, createApp } from "../../api/app.js";
 import type { Logger } from "../../api/logger.js";
 
@@ -38,6 +40,8 @@ export const unreachableChangePassword: ChangePassword = unreachable("changePass
 export const unreachableRegisterExpense: RegisterExpense = unreachable("registerExpense");
 export const unreachableListExpenses: ListExpenses = unreachable("listExpenses");
 export const unreachableGetExpense: GetExpense = unreachable("getExpense");
+export const unreachableUpdateExpense: UpdateExpense = unreachable("updateExpense");
+export const unreachableDeleteExpense: DeleteExpense = unreachable("deleteExpense");
 
 /**
  * createApp with harmless defaults: a healthy service, a spy logger and
@@ -54,6 +58,8 @@ export function testApp(deps: Partial<AppDependencies> = {}): Express {
     registerExpense: unreachableRegisterExpense,
     listExpenses: unreachableListExpenses,
     getExpense: unreachableGetExpense,
+    updateExpense: unreachableUpdateExpense,
+    deleteExpense: unreachableDeleteExpense,
     ...deps,
   });
 }

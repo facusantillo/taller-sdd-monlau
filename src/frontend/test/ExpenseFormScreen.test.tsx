@@ -42,7 +42,7 @@ function setup(fetchMock: ReturnType<typeof vi.fn> = vi.fn()) {
   const onCancel = vi.fn();
   const onLoggedOut = vi.fn();
   const user = userEvent.setup();
-  render(<ExpenseFormScreen onRegistered={onRegistered} onCancel={onCancel} onLoggedOut={onLoggedOut} />);
+  render(<ExpenseFormScreen mode={{ kind: "new", onRegistered }} onCancel={onCancel} onLoggedOut={onLoggedOut} />);
   const date = () => screen.getByLabelText("Fecha") as HTMLInputElement;
   const amount = () => screen.getByLabelText("Importe en euros") as HTMLInputElement;
   const category = () => screen.getByLabelText("Categoría") as HTMLSelectElement;

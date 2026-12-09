@@ -34,7 +34,9 @@ function setup(fetchMock: ReturnType<typeof vi.fn> = vi.fn(async () => jsonRespo
   vi.stubGlobal("fetch", fetchMock);
   const onBack = vi.fn();
   const onLoggedOut = vi.fn();
-  render(<ExpenseDetailScreen id="e1" onBack={onBack} onLoggedOut={onLoggedOut} />);
+  render(
+    <ExpenseDetailScreen id="e1" viewerId={MARTA.id} onBack={onBack} onLoggedOut={onLoggedOut} onEdit={vi.fn()} onDeleted={vi.fn()} />,
+  );
   return { user: userEvent.setup(), fetchMock, onBack, onLoggedOut, requested: () => fetchMock.mock.calls.map(([url]) => url) };
 }
 

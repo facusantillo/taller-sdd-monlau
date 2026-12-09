@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { Account, AccountRepository, PasswordChange } from "../../domain/accounts.js";
 import type {
+  ConditionalWrite,
   Expense,
+  ExpenseChange,
   ExpenseDetail,
   ExpenseEventType,
   ExpenseListFilter,
@@ -194,6 +196,25 @@ export class InMemoryExpenseRepository implements ExpenseRepository {
       .sort((a, b) => a.at.getTime() - b.at.getTime() || a.id.localeCompare(b.id))
       .map(({ type, actorId, at, reason }) => ({ type, actor: this.person(actorId), at, reason }));
     return { ...this.toExpense(stored), history };
+  }
+
+  /** The same condition as the Prisma write (D-83): only a PENDING expense changes; nothing else does. */
+  async update(id: string, { date, amountCents, category, concept, period, updatedAt }: ExpenseChange): Promise<ConditionalWrite<Expense>> {
+    const stored = this.store.expenses.find((e) => e.id === id);
+    if (!stored) return { kind: "gone" };
+    if (stored.status !== "PENDING") return { kind: "not-pending" };
+    Object.assign(stored, { date, amountCents, category, concept, period, updatedAt });
+    return { kind: "done", value: this.toExpense(stored) };
+  }
+
+  /** The same condition as the Prisma write (D-83); the events go too, as the cascade does (D-34). */
+  async delete(id: string): Promise<ConditionalWrite<void>> {
+    const stored = this.store.expenses.find((e) => e.id === id);
+    if (!stored) return { kind: "gone" };
+    if (stored.status !== "PENDING") return { kind: "not-pending" };
+    this.store.expenses = this.store.expenses.filter((e) => e.id !== id);
+    this.store.expenseEvents = this.store.expenseEvents.filter((ev) => ev.expenseId !== id);
+    return { kind: "done", value: undefined };
   }
 
   private person(id: string): { id: string; name: string } {

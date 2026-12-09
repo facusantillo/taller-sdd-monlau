@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Estado | Aprobado |
-| Fecha | 2026-12-08 (actualizado 2026-12-08: sub-issues de los changes; archivados `add-installation-and-login` y `add-password-change`; 2026-12-09: archivados `add-expense-registration` y `add-my-expenses-list`, S-02 cerrado) |
+| Fecha | 2026-12-08 (actualizado 2026-12-08: sub-issues de los changes; archivados `add-installation-and-login` y `add-password-change`; 2026-12-09: archivados `add-expense-registration` y `add-my-expenses-list`, S-02 cerrado; gate S-03-G2 precisado en `add-pending-expense-correction`) |
 | Solución | [02-solution.md](02-solution.md) |
 
 ## 1. Progreso
@@ -114,7 +114,7 @@ RF-24 (todas las pantallas en el móvil y en el escritorio) se reparte entre tod
 | Id | Comprobación | Evidencia |
 |---|---|---|
 | S-03-G1 | Al editar, el periodo se recalcula y las validaciones de fecha se cuentan desde el día de la edición. | Tests de dominio nombrados en `VALIDATION.md`. |
-| S-03-G2 | Editar o borrar un gasto ajeno responde `403 NOT_AUTHOR`, y uno que no está Pendiente, `409 INVALID_STATE`. | Tests de endpoint nombrados en `VALIDATION.md`. |
+| S-03-G2 | Editar o borrar un gasto ajeno responde `403 NOT_AUTHOR` a un responsable y `404` a un miembro (D-37), y uno que no está Pendiente, `409 INVALID_STATE`. | Tests de endpoint nombrados en `VALIDATION.md`. |
 | S-03-G3 | Un gasto borrado no aparece en ninguna lista ni detalle. | Test de endpoint nombrado en `VALIDATION.md`. |
 
 ### S-04: Aprobar y rechazar gastos (#11)

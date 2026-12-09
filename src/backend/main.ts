@@ -6,11 +6,13 @@ import type { AddressInfo } from "node:net";
 import { createAuthenticate } from "./application/authenticate.js";
 import { createChangePassword } from "./application/change-password.js";
 import { createCheckHealth } from "./application/check-health.js";
+import { createDeleteExpense } from "./application/delete-expense.js";
 import { createLogin } from "./application/login.js";
 import { createLogout } from "./application/logout.js";
 import { createGetExpense } from "./application/get-expense.js";
 import { createListExpenses } from "./application/list-expenses.js";
 import { createRegisterExpense } from "./application/register-expense.js";
+import { createUpdateExpense } from "./application/update-expense.js";
 import { createApp } from "./api/app.js";
 import { PASSWORD_CHANGE_LIMITS } from "./domain/accounts.js";
 import { FailureLimiter } from "./domain/failure-limiter.js";
@@ -38,6 +40,7 @@ if (!config) {
   const accounts = new PrismaAccountRepository(prisma);
   const sessions = new PrismaSessionRepository(prisma);
   const expenses = new PrismaExpenseRepository(prisma);
+  const periods = new PrismaPeriodRepository(prisma);
 
   const app = createApp({
     checkHealth: createCheckHealth(new PrismaDatabaseHealthProbe(prisma)),
@@ -62,13 +65,16 @@ if (!config) {
     }),
     registerExpense: createRegisterExpense({
       expenses,
-      periods: new PrismaPeriodRepository(prisma),
+      periods,
       clock,
       // "Today" and the month edges in the installation's time zone (D-29).
       timeZone: config.timezone,
     }),
     listExpenses: createListExpenses({ expenses }),
     getExpense: createGetExpense({ expenses }),
+    // The same periods, clock and time zone as the record: an edit counts from its own day (D-11).
+    updateExpense: createUpdateExpense({ expenses, periods, clock, timeZone: config.timezone }),
+    deleteExpense: createDeleteExpense({ expenses }),
     logger: console,
     webDistDir: config.webDistDir,
   });

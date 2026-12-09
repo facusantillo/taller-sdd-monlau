@@ -2,10 +2,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { type ReactNode, useState } from "react";
 import { type FieldError, useForm } from "react-hook-form";
 import { z } from "zod";
-import { type Expense, registerExpense } from "./api/client";
+import { type Expense, registerExpense, updateExpense } from "./api/client";
 import { CATEGORIES } from "./categories";
 import { todayInBrowser } from "./dates";
-import { type EurosError, parseEuros } from "./money";
+import { type EurosError, eurosText, parseEuros } from "./money";
 
 /** Longest concept, after trimming (D-71): the same rule the API applies. */
 const CONCEPT_MAX_LENGTH = 200;
@@ -20,6 +20,7 @@ const MESSAGES = {
   conceptRequired: "Escribe el concepto.",
   conceptTooLong: "El concepto admite como máximo 200 caracteres.",
   failed: "No se ha podido guardar el gasto. Inténtalo de nuevo.",
+  editFailed: "No se han podido guardar los cambios. Inténtalo de nuevo.",
 };
 
 const AMOUNT_MESSAGES: Record<EurosError, string> = {
@@ -107,19 +108,39 @@ function Field({
   );
 }
 
-/** Form to record an expense in one step (RF-24, D-24, D-75), proposing today's date. */
+/**
+ * What the form is for (D-87): recording a new expense, or editing a PENDING
+ * one of the person's own. onStale: the expense is no longer PENDING
+ * (invalid-state) or no longer exists (not-found), so there is nothing to save.
+ */
+export type FormMode =
+  | { kind: "new"; onRegistered: (expense: Expense) => void }
+  | {
+      kind: "edit";
+      expense: Expense;
+      onSaved: (expense: Expense) => void;
+      onStale: (reason: "invalid-state" | "not-found") => void;
+    };
+
+/**
+ * Form to record an expense in one step (RF-24, D-24, D-75), proposing today's
+ * date; or, in edit mode, to change the four data of an expense, starting from
+ * what it has (RF-04, D-87). The same checks, messages and API errors in both.
+ */
 export function ExpenseFormScreen({
-  onRegistered,
+  mode,
   onCancel,
   onLoggedOut,
 }: {
-  onRegistered: (expense: Expense) => void;
+  mode: FormMode;
   onCancel: () => void;
   /** The session had expired. */
   onLoggedOut: () => void;
 }) {
   const [today] = useState(todayInBrowser);
   const [failure, setFailure] = useState<string | null>(null);
+  const editing = mode.kind === "edit" ? mode.expense : null;
+  const failedMessage = editing ? MESSAGES.editFailed : MESSAGES.failed;
   const {
     register,
     handleSubmit,
@@ -127,17 +148,21 @@ export function ExpenseFormScreen({
     formState: { errors, isSubmitting },
   } = useForm<ExpenseFormFields>({
     resolver: zodResolver(expenseFormSchema),
-    defaultValues: { date: today, amount: "", category: "", concept: "" },
+    defaultValues: editing
+      ? { date: editing.date, amount: eurosText(editing.amountCents), category: editing.category, concept: editing.concept }
+      : { date: today, amount: "", category: "", concept: "" },
   });
 
   const onSubmit = handleSubmit(async ({ date, amount, category, concept }) => {
     setFailure(null);
     const parsed = parseEuros(amount);
     if (!parsed.ok) return; // already refused by the schema
-    const result = await registerExpense({ date, amountCents: parsed.cents, category, concept: concept.trim() });
+    const data = { date, amountCents: parsed.cents, category, concept: concept.trim() };
+    const result = mode.kind === "edit" ? await updateExpense(mode.expense.id, data) : await registerExpense(data);
     switch (result.kind) {
       case "ok":
-        onRegistered(result.expense);
+        if (mode.kind === "edit") mode.onSaved(result.expense);
+        else mode.onRegistered(result.expense);
         return;
       case "invalid": {
         const known = result.errors.flatMap(({ field, code }) => {
@@ -145,22 +170,28 @@ export function ExpenseFormScreen({
           const message = target?.messages[code];
           return target && message ? [{ field: target.field, message }] : [];
         });
-        if (known.length === 0) setFailure(MESSAGES.failed);
+        if (known.length === 0) setFailure(failedMessage);
         for (const { field, message } of known) setError(field, { type: "server", message });
         return;
       }
+      case "invalid-state":
+      case "not-found":
+        // Only an edit can get these; a new expense never does.
+        if (mode.kind === "edit") mode.onStale(result.kind);
+        return;
       case "unauthenticated":
         onLoggedOut();
         return;
       case "unavailable":
-        setFailure(MESSAGES.failed);
+        setFailure(failedMessage);
         return;
     }
   });
 
+  const title = editing ? "Editar gasto" : "Apuntar gasto";
   return (
     <main className="page">
-      <h1 className="page__title">Apuntar gasto</h1>
+      <h1 className="page__title">{title}</h1>
       <form className="form" onSubmit={onSubmit} noValidate>
         <Field id="expense-date" label="Fecha" error={errors.date}>
           {(aria) => <input id="expense-date" className="field__input" type="date" max={today} {...aria} {...register("date")} />}
@@ -200,7 +231,7 @@ export function ExpenseFormScreen({
           </p>
         )}
         <button className="button" type="submit" disabled={isSubmitting}>
-          Apuntar gasto
+          {editing ? "Guardar cambios" : "Apuntar gasto"}
         </button>
         <button className="button button--secondary" type="button" onClick={onCancel}>
           Cancelar

@@ -24,9 +24,17 @@ export function parseEuros(text: string): ParsedEuros {
   return { ok: true, cents };
 }
 
-/** An amount in cents as Spanish euros: 1250 → "12,50 €", without thousands separator. */
-export function formatEuros(cents: number): string {
+/**
+ * An amount in cents as it is typed in the form: 1250 → "12,50", without
+ * thousands separator or €, so parseEuros reads it back to the same cents (D-86).
+ */
+export function eurosText(cents: number): string {
   const whole = Math.trunc(cents / 100);
   const rest = String(cents % 100).padStart(2, "0");
-  return `${whole},${rest} €`;
+  return `${whole},${rest}`;
+}
+
+/** An amount in cents as Spanish euros: 1250 → "12,50 €", without thousands separator. */
+export function formatEuros(cents: number): string {
+  return `${eurosText(cents)} €`;
 }

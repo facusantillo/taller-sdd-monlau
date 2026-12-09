@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { type Expense, fetchAvailability, getProfile, type Profile } from "./api/client";
+import { type Expense, type ExpenseDetail, fetchAvailability, getProfile, type Profile } from "./api/client";
 import { categoryLabel } from "./categories";
 import { ChangePasswordScreen, type ChangePasswordMode } from "./ChangePasswordScreen";
 import { currentMonthInBrowser, monthLabel, monthOfDate } from "./dates";
-import { ExpenseDetailScreen } from "./ExpenseDetailScreen";
+import { ExpenseDetailScreen, type Message } from "./ExpenseDetailScreen";
 import { ExpenseFormScreen } from "./ExpenseFormScreen";
 import { HomeScreen } from "./HomeScreen";
 import { LoginScreen } from "./LoginScreen";
@@ -18,8 +18,9 @@ type AppState =
   | { screen: "home"; profile: Profile; notice?: string }
   | { screen: "change-password"; profile: Profile; mode: ChangePasswordMode }
   | { screen: "my-expenses"; profile: Profile; place: ListPlace; notice?: string }
-  | { screen: "expense-detail"; profile: Profile; id: string; place: ListPlace }
-  | { screen: "new-expense"; profile: Profile; origin: Origin };
+  | { screen: "expense-detail"; profile: Profile; id: string; place: ListPlace; message?: Message }
+  | { screen: "new-expense"; profile: Profile; origin: Origin }
+  | { screen: "edit-expense"; profile: Profile; expense: ExpenseDetail; place: ListPlace };
 
 /** Where the expense form was opened from: Cancelar goes back there (D-81). */
 type Origin = { screen: "home" } | { screen: "my-expenses"; place: ListPlace };
@@ -36,6 +37,20 @@ function expenseRecordedNotice({ amountCents, category, date, period }: Expense)
   return dateMonth === period ? `${base}.` : `${base} (su fecha es de ${monthLabel(dateMonth)}).`;
 }
 
+/** The notice after saving an edit (D-88): it names the new period if it changed (RK-01). */
+function changesSavedNotice(before: Expense, after: Expense): Message {
+  const text =
+    before.period === after.period ? "Cambios guardados." : `Cambios guardados. Ahora cuenta en el periodo ${monthLabel(after.period)}.`;
+  return { tone: "success", text };
+}
+
+/** The notice after deleting an expense (D-88): its amount and category. */
+function expenseDeletedNotice({ amountCents, category }: Expense): string {
+  return `Gasto borrado: ${formatEuros(amountCents)} en ${categoryLabel(category)}.`;
+}
+
+const EDIT_STALE: Message = { tone: "alert", text: "Este gasto ya no está Pendiente: no se puede editar." };
+
 /** With a temporary password, the person goes to the required change instead of home (D-27, D-69). */
 function entryState(profile: Profile): AppState {
   return profile.mustChangePassword
@@ -50,7 +65,10 @@ function entryState(profile: Profile): AppState {
  * "Mis gastos", which opens the detail of an expense and the form too (D-81).
  * The form goes back where it came from on Cancel, and to "Mis gastos" of the
  * expense's period with a notice once recorded. The list keeps its place
- * (month and filter) across the detail and the form. The session check runs
+ * (month and filter) across the detail and the form. From the detail, a
+ * PENDING expense of one's own opens the same form to edit it, which comes
+ * back to the detail, or is deleted, which goes back to the list (D-88).
+ * The session check runs
  * only once the service answered, so both steps share the "checking" message.
  */
 export function App() {
@@ -111,8 +129,30 @@ export function App() {
       const { profile, place } = state;
       return (
         <ExpenseDetailScreen
+          // Coming back from the form mounts it again, so it asks for the detail again (D-88).
           id={state.id}
+          viewerId={profile.id}
+          message={state.message}
           onBack={() => setState({ screen: "my-expenses", profile, place })}
+          onLoggedOut={() => setState({ screen: "login" })}
+          onEdit={(expense) => setState({ screen: "edit-expense", profile, expense, place })}
+          onDeleted={(expense) => setState({ screen: "my-expenses", profile, place, notice: expenseDeletedNotice(expense) })}
+        />
+      );
+    }
+    case "edit-expense": {
+      const { profile, expense, place } = state;
+      const backToDetail = (message?: Message) =>
+        setState({ screen: "expense-detail", profile, id: expense.id, place, ...(message && { message }) });
+      return (
+        <ExpenseFormScreen
+          mode={{
+            kind: "edit",
+            expense,
+            onSaved: (saved) => backToDetail(changesSavedNotice(expense, saved)),
+            onStale: (reason) => backToDetail(reason === "invalid-state" ? EDIT_STALE : undefined),
+          }}
+          onCancel={() => backToDetail()}
           onLoggedOut={() => setState({ screen: "login" })}
         />
       );
@@ -134,14 +174,16 @@ export function App() {
       const { profile, origin } = state;
       return (
         <ExpenseFormScreen
-          onRegistered={(expense) =>
-            setState({
-              screen: "my-expenses",
-              profile,
-              place: { month: expense.period, status: "ALL" },
-              notice: expenseRecordedNotice(expense),
-            })
-          }
+          mode={{
+            kind: "new",
+            onRegistered: (expense) =>
+              setState({
+                screen: "my-expenses",
+                profile,
+                place: { month: expense.period, status: "ALL" },
+                notice: expenseRecordedNotice(expense),
+              }),
+          }}
           onCancel={() =>
             setState(origin.screen === "home" ? { screen: "home", profile } : { screen: "my-expenses", profile, place: origin.place })
           }

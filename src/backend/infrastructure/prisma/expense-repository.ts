@@ -1,13 +1,15 @@
 import type { LocalDate } from "../../domain/calendar.js";
 import type {
+  ConditionalWrite,
   Expense,
+  ExpenseChange,
   ExpenseDetail,
   ExpenseListFilter,
   ExpenseRepository,
   ExpenseStatus,
   NewExpense,
 } from "../../domain/expenses.js";
-import type { ExpenseCategory, PrismaClient } from "./generated/client.js";
+import type { ExpenseCategory, Prisma, PrismaClient } from "./generated/client.js";
 
 /** A calendar day as the Date Prisma writes to a DATE column: midnight UTC, never the process time zone (D-73). */
 function toDbDate(date: LocalDate): Date {
@@ -102,4 +104,37 @@ export class PrismaExpenseRepository implements ExpenseRepository {
       history: row.events.map(({ type, actor, at, reason }) => ({ type, actor, at, reason })),
     };
   }
+
+  /**
+   * One conditional UPDATE … WHERE status = 'PENDING' (D-36, D-83): PostgreSQL
+   * locks the row and, if another transaction changed it first, evaluates the
+   * condition again on the committed value, so a write that comes too late
+   * changes no row. createdAt, the author, the status and the events stay.
+   */
+  async update(id: string, { date, amountCents, category, concept, period, updatedAt }: ExpenseChange): Promise<ConditionalWrite<Expense>> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.expense.updateMany({
+        where: { id, status: "PENDING" },
+        data: { date: toDbDate(date), amountCents, category, concept, period, updatedAt },
+      });
+      if (count === 0) return missedWrite(tx, id);
+      const row = await tx.expense.findUniqueOrThrow({ where: { id }, include: { author: AUTHOR } });
+      return { kind: "done", value: toExpense(row) };
+    });
+  }
+
+  /** The same conditional write as update; the events go through the cascade of their key (D-34). */
+  async delete(id: string): Promise<ConditionalWrite<void>> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.expense.deleteMany({ where: { id, status: "PENDING" } });
+      if (count === 0) return missedWrite(tx, id);
+      return { kind: "done", value: undefined };
+    });
+  }
+}
+
+/** Why a conditional write changed no row: the expense is gone, or it is no longer PENDING. */
+async function missedWrite(tx: Prisma.TransactionClient, id: string): Promise<{ kind: "gone" } | { kind: "not-pending" }> {
+  const row = await tx.expense.findUnique({ where: { id }, select: { id: true } });
+  return row ? { kind: "not-pending" } : { kind: "gone" };
 }

@@ -15,7 +15,9 @@ export type ErrorCode =
   | "TOO_MANY_ATTEMPTS"
   | "PASSWORD_CHANGE_REQUIRED"
   | "FORBIDDEN"
-  | "INVALID_CURRENT_PASSWORD";
+  | "INVALID_CURRENT_PASSWORD"
+  | "NOT_AUTHOR"
+  | "INVALID_STATE";
 
 export interface ErrorBody {
   error: { code: ErrorCode; message: string; details: unknown[] };

@@ -175,6 +175,115 @@ describe("PrismaExpenseRepository y PrismaPeriodRepository (integración con Pos
     });
   });
 
+  describe("update y delete (escrituras condicionales, D-83)", () => {
+    const MISSING = "00000000-0000-4000-8000-000000000000";
+    const EDITED_AT = new Date("2026-12-10T08:15:00.789Z");
+    const change = (data: Partial<Parameters<typeof expenses.update>[1]> = {}) => ({
+      date: "2026-11-30",
+      amountCents: 1520,
+      category: "TRAVEL" as const,
+      concept: "Taxi al aeropuerto",
+      period: "2026-12",
+      updatedAt: EDITED_AT,
+      ...data,
+    });
+
+    /** An expense already approved by Ana, with its event, as S-04 will leave it. */
+    const approvedExpense = async () => {
+      const ana = await prisma.user.create({
+        data: { name: "Ana Pons", email: "ana@ejemplo.es", passwordHash: "hash-ana", role: "MANAGER" },
+      });
+      const created = await expenses.create(newExpense());
+      await prisma.expense.update({ where: { id: created.id }, data: { status: "APPROVED" } });
+      await prisma.expenseEvent.create({
+        data: { expenseId: created.id, type: "APPROVED", actorId: ana.id, at: new Date("2026-12-09T11:00:00Z") },
+      });
+      return created;
+    };
+
+    it("update cambia los datos, el periodo y updatedAt, y conserva createdAt, autor, estado y eventos", async () => {
+      const created = await expenses.create(newExpense());
+
+      const written = await expenses.update(created.id, change());
+
+      expect(written).toEqual({
+        kind: "done",
+        value: {
+          id: created.id,
+          date: "2026-11-30",
+          amountCents: 1520,
+          category: "TRAVEL",
+          concept: "Taxi al aeropuerto",
+          period: "2026-12",
+          status: "PENDING",
+          author: { id: martaId, name: "Marta Ruiz" },
+          createdAt: CREATED_AT,
+        },
+      });
+      const stored = await prisma.expense.findUniqueOrThrow({ where: { id: created.id } });
+      expect(stored).toMatchObject({ authorId: martaId, status: "PENDING", createdAt: CREATED_AT, updatedAt: EDITED_AT });
+      const events = await prisma.expenseEvent.findMany({ where: { expenseId: created.id } });
+      expect(events.map((e) => e.type)).toEqual(["CREATED"]);
+    });
+
+    it.each(["2026-11-30", "2027-01-01"])("update guarda el día %s y se lee de vuelta igual", async (date) => {
+      const created = await expenses.create(newExpense());
+
+      const written = await expenses.update(created.id, change({ date }));
+
+      expect(written.kind === "done" && written.value.date).toBe(date);
+      const raw = await prisma.$queryRawUnsafe<Array<{ date: string }>>(
+        `SELECT to_char("date", 'YYYY-MM-DD') AS date FROM "${schema}"."expenses" WHERE id = $1::uuid`,
+        created.id,
+      );
+      expect(raw[0]?.date).toBe(date);
+    });
+
+    it("update y delete sobre un gasto Aprobado dan not-pending sin cambiar nada", async () => {
+      const approved = await approvedExpense();
+
+      expect(await expenses.update(approved.id, change())).toEqual({ kind: "not-pending" });
+      expect(await expenses.delete(approved.id)).toEqual({ kind: "not-pending" });
+      const stored = await prisma.expense.findUniqueOrThrow({ where: { id: approved.id } });
+      expect(stored).toMatchObject({ amountCents: 1250, status: "APPROVED", updatedAt: CREATED_AT });
+      expect(await prisma.expenseEvent.count({ where: { expenseId: approved.id } })).toBe(2);
+    });
+
+    it("update y delete sobre un UUID que no es de ningún gasto dan gone", async () => {
+      expect(await expenses.update(MISSING, change())).toEqual({ kind: "gone" });
+      expect(await expenses.delete(MISSING)).toEqual({ kind: "gone" });
+    });
+
+    it("delete de un Pendiente lo borra con sus eventos y deja los demás gastos", async () => {
+      const taxi = await expenses.create(newExpense({ concept: "Taxi" }));
+      const parking = await expenses.create(newExpense({ concept: "Parking" }));
+
+      expect(await expenses.delete(taxi.id)).toEqual({ kind: "done", value: undefined });
+      expect(await prisma.expense.findUnique({ where: { id: taxi.id } })).toBeNull();
+      expect(await prisma.expenseEvent.count({ where: { expenseId: taxi.id } })).toBe(0);
+      expect(await prisma.expenseEvent.count({ where: { expenseId: parking.id } })).toBe(1);
+    });
+
+    it("dos delete simultáneos: uno done y otro gone", async () => {
+      const created = await expenses.create(newExpense());
+
+      const results = await Promise.all([expenses.delete(created.id), expenses.delete(created.id)]);
+
+      expect(results.map((r) => r.kind).sort()).toEqual(["done", "gone"]);
+    });
+
+    it("un update y un delete simultáneos nunca dejan el gasto ni sus eventos en la tabla", async () => {
+      const created = await expenses.create(newExpense());
+
+      const [updated, deleted] = await Promise.all([expenses.update(created.id, change()), expenses.delete(created.id)]);
+
+      expect(deleted.kind).toBe("done");
+      expect(["done", "gone"]).toContain(updated.kind);
+      expect(await prisma.expense.findUnique({ where: { id: created.id } })).toBeNull();
+      expect(await prisma.expenseEvent.count({ where: { expenseId: created.id } })).toBe(0);
+    });
+  });
+
   it("state() devuelve el mes de inicio de la instalación y ningún mes cerrado", async () => {
     const state = await periods.state();
 
