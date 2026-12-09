@@ -182,12 +182,16 @@ export class InMemoryExpenseRepository implements ExpenseRepository {
   /** Same order as the Prisma query (D-79): date desc, createdAt desc, id asc. */
   async list({ authorId, period, status }: ExpenseListFilter): Promise<Expense[]> {
     return this.store.expenses
-      .filter((e) => e.authorId === authorId && (period === undefined || e.period === period) && (status === undefined || e.status === status))
+      .filter((e) => (authorId === undefined || e.authorId === authorId) && (period === undefined || e.period === period) && (status === undefined || e.status === status))
       .sort(
         (a, b) =>
           b.date.localeCompare(a.date) || b.createdAt.getTime() - a.createdAt.getTime() || a.id.localeCompare(b.id),
       )
       .map((e) => this.toExpense(e));
+  }
+
+  async countPendingExcept(authorId: string): Promise<number> {
+    return this.store.expenses.filter((e) => e.status === "PENDING" && e.authorId !== authorId).length;
   }
 
   async findDetail(id: string): Promise<ExpenseDetail | null> {

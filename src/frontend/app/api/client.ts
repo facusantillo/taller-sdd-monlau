@@ -200,19 +200,45 @@ export type GetExpenseResult =
   | { kind: "unauthenticated" }
   | { kind: "unavailable" };
 
+/** Which list to ask for (D-101): one's own by default, or the team's (scope all), of one person with authorId. */
+export interface ListQuery {
+  scope?: "all" | undefined;
+  period?: string | undefined;
+  status?: ExpenseStatus | undefined;
+  authorId?: string | undefined;
+}
+
 /**
- * GET /api/v1/expenses: the expenses of the person of the session in one
- * period, optionally of one status (RF-10). A 403 cannot happen from the
- * interface (it never asks for scope=all), so it is treated as unavailable, as
- * in D-69.
+ * GET /api/v1/expenses (RF-10, RF-11): one's own expenses of one period, or
+ * every PENDING one, optionally of one status; with scope all, the team's (a
+ * manager's list), of one person with authorId. Only the given parameters go
+ * in the query, so "Mis gastos" asks for the same URL as before. A 403
+ * cannot happen from the interface (only a manager asks for scope all), so it
+ * is treated as unavailable, as in D-69.
  */
-export async function listMyExpenses(
-  { period, status }: { period: string; status?: ExpenseStatus | undefined },
-  signal?: AbortSignal,
-): Promise<ListExpensesResult> {
-  const query = new URLSearchParams({ period, ...(status && { status }) });
+export async function listExpenses({ scope, period, status, authorId }: ListQuery, signal?: AbortSignal): Promise<ListExpensesResult> {
+  const query = new URLSearchParams({
+    ...(period && { period }),
+    ...(status && { status }),
+    ...(scope && { scope }),
+    ...(authorId && { authorId }),
+  });
   const res = await send(`/api/v1/expenses?${query}`, { method: "GET", headers: JSON_ACCEPT, signal: signal ?? null });
   if (res?.status === 200) return { kind: "ok", expenses: ((await res.json()) as { expenses: Expense[] }).expenses };
+  if (res?.status === 401) return { kind: "unauthenticated" };
+  return { kind: "unavailable" };
+}
+
+export type PendingCountResult = { kind: "ok"; count: number } | { kind: "unauthenticated" } | { kind: "unavailable" };
+
+/**
+ * GET /api/v1/expenses/pending-count (RF-11, D-101): how many PENDING expenses
+ * of other people wait for the manager. Anything but 200 or 401, or no answer
+ * at all, is unavailable.
+ */
+export async function getPendingCount(signal?: AbortSignal): Promise<PendingCountResult> {
+  const res = await send("/api/v1/expenses/pending-count", { method: "GET", headers: JSON_ACCEPT, signal: signal ?? null });
+  if (res?.status === 200) return { kind: "ok", count: ((await res.json()) as { count: number }).count };
   if (res?.status === 401) return { kind: "unauthenticated" };
   return { kind: "unavailable" };
 }

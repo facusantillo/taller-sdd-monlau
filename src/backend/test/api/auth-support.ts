@@ -1,5 +1,6 @@
 import { createAuthenticate } from "../../application/authenticate.js";
 import { createChangePassword } from "../../application/change-password.js";
+import { createCountPendingForReview } from "../../application/count-pending-for-review.js";
 import { createDecideExpense } from "../../application/decide-expense.js";
 import { createDeleteExpense } from "../../application/delete-expense.js";
 import { createGetExpense } from "../../application/get-expense.js";
@@ -61,6 +62,7 @@ export async function authHarness() {
   const updateExpense = createUpdateExpense({ expenses, periods, clock, timeZone: "Europe/Madrid" });
   const deleteExpense = createDeleteExpense({ expenses });
   const decideExpense = createDecideExpense({ expenses, clock });
+  const countPendingForReview = createCountPendingForReview({ expenses });
 
   return {
     store,
@@ -78,6 +80,7 @@ export async function authHarness() {
         updateExpense,
         deleteExpense,
         decideExpense,
+        countPendingForReview,
       }),
     async addAccount(email: string, password: string, extra: Partial<Account> = {}): Promise<Account> {
       return store.addAccount({ email, passwordHash: await hasher.hash(password), ...extra });

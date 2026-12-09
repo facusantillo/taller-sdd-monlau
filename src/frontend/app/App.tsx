@@ -10,6 +10,7 @@ import { LoginScreen } from "./LoginScreen";
 import { UNAVAILABLE_MESSAGE } from "./messages";
 import { formatEuros } from "./money";
 import { type ListPlace, MyExpensesScreen } from "./MyExpensesScreen";
+import { type TeamPlace, TeamExpensesScreen } from "./TeamExpensesScreen";
 
 type AppState =
   | { screen: "checking" }
@@ -18,12 +19,24 @@ type AppState =
   | { screen: "home"; profile: Profile; notice?: string }
   | { screen: "change-password"; profile: Profile; mode: ChangePasswordMode }
   | { screen: "my-expenses"; profile: Profile; place: ListPlace; notice?: string }
-  | { screen: "expense-detail"; profile: Profile; id: string; place: ListPlace; message?: Message }
+  | { screen: "team-expenses"; profile: Profile; place: TeamPlace; notice?: string }
+  | { screen: "expense-detail"; profile: Profile; id: string; back: ListOrigin; message?: Message }
   | { screen: "new-expense"; profile: Profile; origin: Origin }
-  | { screen: "edit-expense"; profile: Profile; expense: ExpenseDetail; place: ListPlace };
+  | { screen: "edit-expense"; profile: Profile; expense: ExpenseDetail; back: ListOrigin };
 
 /** Where the expense form was opened from: Cancelar goes back there (D-81). */
 type Origin = { screen: "home" } | { screen: "my-expenses"; place: ListPlace };
+
+/** The list a detail was opened from, with its place: "Volver a la lista" goes back there (D-81, D-102). */
+type ListOrigin = { screen: "my-expenses"; place: ListPlace } | { screen: "team-expenses"; place: TeamPlace };
+
+/** The state of the list a detail came from, with an optional notice. */
+function listState(profile: Profile, back: ListOrigin, notice?: string): AppState {
+  const extra = notice === undefined ? {} : { notice };
+  return back.screen === "my-expenses"
+    ? { screen: "my-expenses", profile, place: back.place, ...extra }
+    : { screen: "team-expenses", profile, place: back.place, ...extra };
+}
 
 const PASSWORD_CHANGED = "Tu contraseña se ha cambiado.";
 
@@ -68,6 +81,8 @@ function entryState(profile: Profile): AppState {
  * (month and filter) across the detail and the form. From the detail, a
  * PENDING expense of one's own opens the same form to edit it, which comes
  * back to the detail, or is deleted, which goes back to the list (D-88).
+ * A manager's home also opens "Gastos del equipo" on every PENDING expense
+ * of any month; its detail and form go back to it in the same place (D-102).
  * The session check runs
  * only once the service answered, so both steps share the "checking" message.
  */
@@ -108,6 +123,9 @@ export function App() {
           onMyExpenses={() =>
             setState({ screen: "my-expenses", profile, place: { month: currentMonthInBrowser(), status: "ALL" } })
           }
+          onTeamExpenses={() =>
+            setState({ screen: "team-expenses", profile, place: { mode: "pending-all", person: { authorId: undefined } } })
+          }
         />
       );
     }
@@ -118,15 +136,29 @@ export function App() {
           place={place}
           notice={state.notice}
           onChangePlace={(next) => setState({ screen: "my-expenses", profile, place: next })}
-          onOpen={(id) => setState({ screen: "expense-detail", profile, id, place })}
+          onOpen={(id) => setState({ screen: "expense-detail", profile, id, back: { screen: "my-expenses", place } })}
           onNewExpense={() => setState({ screen: "new-expense", profile, origin: { screen: "my-expenses", place } })}
           onHome={() => setState({ screen: "home", profile })}
           onLoggedOut={() => setState({ screen: "login" })}
         />
       );
     }
-    case "expense-detail": {
+    case "team-expenses": {
       const { profile, place } = state;
+      return (
+        <TeamExpensesScreen
+          place={place}
+          viewerId={profile.id}
+          notice={state.notice}
+          onChangePlace={(next) => setState({ screen: "team-expenses", profile, place: next })}
+          onOpen={(id) => setState({ screen: "expense-detail", profile, id, back: { screen: "team-expenses", place } })}
+          onHome={() => setState({ screen: "home", profile })}
+          onLoggedOut={() => setState({ screen: "login" })}
+        />
+      );
+    }
+    case "expense-detail": {
+      const { profile, back } = state;
       return (
         <ExpenseDetailScreen
           // Coming back from the form mounts it again, so it asks for the detail again (D-88).
@@ -134,17 +166,17 @@ export function App() {
           viewerId={profile.id}
           viewerRole={profile.role}
           message={state.message}
-          onBack={() => setState({ screen: "my-expenses", profile, place })}
+          onBack={() => setState(listState(profile, back))}
           onLoggedOut={() => setState({ screen: "login" })}
-          onEdit={(expense) => setState({ screen: "edit-expense", profile, expense, place })}
-          onDeleted={(expense) => setState({ screen: "my-expenses", profile, place, notice: expenseDeletedNotice(expense) })}
+          onEdit={(expense) => setState({ screen: "edit-expense", profile, expense, back })}
+          onDeleted={(expense) => setState(listState(profile, back, expenseDeletedNotice(expense)))}
         />
       );
     }
     case "edit-expense": {
-      const { profile, expense, place } = state;
+      const { profile, expense, back } = state;
       const backToDetail = (message?: Message) =>
-        setState({ screen: "expense-detail", profile, id: expense.id, place, ...(message && { message }) });
+        setState({ screen: "expense-detail", profile, id: expense.id, back, ...(message && { message }) });
       return (
         <ExpenseFormScreen
           mode={{

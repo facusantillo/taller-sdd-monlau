@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { type Expense, listMyExpenses } from "./api/client";
+import { type Expense, listExpenses } from "./api/client";
 import { categoryLabel } from "./categories";
 import { currentMonthInBrowser, dateLabel, monthLabel, nextMonth, previousMonth } from "./dates";
 import { formatEuros } from "./money";
@@ -44,7 +44,7 @@ export function MyExpensesScreen({
     const controller = new AbortController();
     setLoad({ kind: "loading" });
     void (async () => {
-      const result = await listMyExpenses({ period: month, status: status === "ALL" ? undefined : status }, controller.signal);
+      const result = await listExpenses({ period: month, status: status === "ALL" ? undefined : status }, controller.signal);
       if (controller.signal.aborted) return;
       if (result.kind === "ok") setLoad({ kind: "ok", expenses: result.expenses });
       else if (result.kind === "unauthenticated") onLoggedOut();

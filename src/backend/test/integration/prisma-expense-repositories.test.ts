@@ -145,6 +145,54 @@ describe("PrismaExpenseRepository y PrismaPeriodRepository (integración con Pos
 
       expect((await expenses.list({ authorId: martaId, period: "2026-12" })).map((e) => e.date)).toEqual([date]);
     });
+
+    it("sin authorId devuelve los gastos de todos los autores del periodo, en el mismo orden (D-96)", async () => {
+      await expenses.create(newExpense({ date: "2026-12-05", concept: "Marta cinco" }));
+      await expenses.create(newExpense({ authorId: luisId, date: "2026-12-08", concept: "Luis ocho" }));
+      await expenses.create(newExpense({ authorId: luisId, date: "2026-12-05", concept: "Luis cinco", createdAt: at("2026-12-09T11:00:00Z") }));
+      await expenses.create(newExpense({ date: "2026-11-30", concept: "Otro periodo", period: "2026-11" }));
+
+      const listed = await expenses.list({ period: "2026-12" });
+
+      expect(listed.map((e) => [e.concept, e.author.name])).toEqual([
+        ["Luis ocho", "Luis Gil"],
+        ["Luis cinco", "Luis Gil"],
+        ["Marta cinco", "Marta Ruiz"],
+      ]);
+    });
+
+    it("sin authorId ni periodo y con PENDING devuelve los Pendientes de todos los autores", async () => {
+      await expenses.create(newExpense({ date: "2026-11-10", concept: "Marta nov", period: "2026-11" }));
+      await expenses.create(newExpense({ authorId: luisId, date: "2026-12-02", concept: "Luis dic" }));
+      const approved = await expenses.create(newExpense({ concept: "Aprobado" }));
+      await prisma.expense.update({ where: { id: approved.id }, data: { status: "APPROVED" } });
+
+      expect((await expenses.list({ status: "PENDING" })).map((e) => e.concept)).toEqual(["Luis dic", "Marta nov"]);
+    });
+  });
+
+  describe("countPendingExcept (D-99)", () => {
+    it("cuenta los Pendientes de otros autores de cualquier periodo, y no los del autor indicado ni los decididos", async () => {
+      const ana = await prisma.user.create({
+        data: { name: "Ana Pons", email: "ana@ejemplo.es", passwordHash: "hash-ana", role: "MANAGER" },
+      });
+      await expenses.create(newExpense({ date: "2026-11-10", period: "2026-11" }));
+      await expenses.create(newExpense({ date: "2026-12-02" }));
+      const approved = await expenses.create(newExpense({ concept: "Aprobado" }));
+      await prisma.expense.update({ where: { id: approved.id }, data: { status: "APPROVED" } });
+      const rejected = await expenses.create(newExpense({ concept: "Rechazado" }));
+      await prisma.expense.update({ where: { id: rejected.id }, data: { status: "REJECTED" } });
+      await expenses.create(newExpense({ authorId: ana.id, concept: "De Ana" }));
+
+      expect(await expenses.countPendingExcept(ana.id)).toBe(2);
+      expect(await expenses.countPendingExcept(martaId)).toBe(1);
+    });
+
+    it("da 0 si no hay Pendientes de otros autores", async () => {
+      await expenses.create(newExpense());
+
+      expect(await expenses.countPendingExcept(martaId)).toBe(0);
+    });
   });
 
   describe("findDetail", () => {

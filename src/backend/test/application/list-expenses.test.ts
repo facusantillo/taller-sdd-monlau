@@ -4,7 +4,7 @@ import type { Account } from "../../domain/accounts.js";
 import type { ExpenseListFilter } from "../../domain/expenses.js";
 import { InMemoryExpenseRepository, InMemoryStore } from "../support/in-memory-repositories.js";
 
-// The list of one's own expenses (RF-10, D-78), with in-memory repositories.
+// The list of one's own expenses (RF-10, D-78) and the team's list for managers (RF-11, D-97), with in-memory repositories.
 
 describe("createListExpenses", () => {
   let store: InMemoryStore;
@@ -86,34 +86,91 @@ describe("createListExpenses", () => {
     expect(await listExpenses({ viewer: viewer(marta), scope: "mine", period: "2026-10" })).toEqual({ kind: "ok", expenses: [] });
   });
 
-  describe("permisos del ámbito: forbidden sin consultar el repositorio", () => {
-    let calls: ExpenseListFilter[];
+  describe("la lista del equipo (scope all), solo para responsables (D-21, D-97)", () => {
+    it("Todos los gastos de un periodo: también los del responsable, en el orden de la lista", async () => {
+      store.addExpense({ authorId: marta.id, date: "2026-12-05", concept: "De Marta" });
+      store.addExpense({ authorId: luis.id, date: "2026-12-08", concept: "De Luis" });
+      store.addExpense({ authorId: ana.id, date: "2026-12-03", concept: "De Ana" });
+      store.addExpense({ authorId: marta.id, date: "2026-11-20", concept: "Noviembre", period: "2026-11" });
 
-    beforeEach(() => {
-      calls = [];
-      const list = repository.list.bind(repository);
-      repository.list = async (filter) => {
-        calls.push(filter);
-        return list(filter);
-      };
-    });
+      const result = await listExpenses({ viewer: viewer(ana), scope: "all", period: "2026-12" });
 
-    it.each([
-      ["un miembro", () => marta],
-      ["un responsable", () => ana],
-    ])("%s con scope all", async (_who, account) => {
-      expect(await listExpenses({ viewer: viewer(account()), scope: "all", period: "2026-12" })).toEqual({ kind: "forbidden" });
-      expect(calls).toEqual([]);
-    });
-
-    it.each([
-      ["un miembro", () => marta],
-      ["un responsable", () => ana],
-    ])("%s con authorId", async (_who, account) => {
-      expect(await listExpenses({ viewer: viewer(account()), scope: "mine", authorId: luis.id, period: "2026-12" })).toEqual({
-        kind: "forbidden",
+      expect(result).toEqual({
+        kind: "ok",
+        expenses: [
+          expect.objectContaining({ concept: "De Luis", author: { id: luis.id, name: "Luis Gil" } }),
+          expect.objectContaining({ concept: "De Marta", author: { id: marta.id, name: "Marta Ruiz" } }),
+          expect.objectContaining({ concept: "De Ana", author: { id: ana.id, name: "Ana Pons" } }),
+        ],
       });
-      expect(calls).toEqual([]);
+    });
+
+    it("Todos los gastos filtrados por estado", async () => {
+      store.addExpense({ authorId: marta.id, concept: "Pendiente", status: "PENDING" });
+      store.addExpense({ authorId: marta.id, concept: "Aprobado", status: "APPROVED" });
+      store.addExpense({ authorId: luis.id, concept: "Rechazado", status: "REJECTED" });
+
+      expect(await conceptsOf({ viewer: viewer(ana), scope: "all", period: "2026-12", status: "REJECTED" })).toEqual(["Rechazado"]);
+    });
+
+    it("Todos los Pendientes del equipo sin periodo", async () => {
+      store.addExpense({ authorId: marta.id, concept: "Marta nov", period: "2026-11", date: "2026-11-10" });
+      store.addExpense({ authorId: marta.id, concept: "Marta aprobado", status: "APPROVED" });
+      store.addExpense({ authorId: luis.id, concept: "Luis dic", date: "2026-12-04" });
+      store.addExpense({ authorId: ana.id, concept: "Ana dic", date: "2026-12-02" });
+
+      expect(await conceptsOf({ viewer: viewer(ana), scope: "all", status: "PENDING" })).toEqual(["Luis dic", "Ana dic", "Marta nov"]);
+    });
+
+    it("Con authorId, solo los de esa persona, también si es el propio responsable", async () => {
+      store.addExpense({ authorId: marta.id, concept: "Marta uno", date: "2026-12-05" });
+      store.addExpense({ authorId: marta.id, concept: "Marta dos", date: "2026-12-04" });
+      store.addExpense({ authorId: luis.id, concept: "De Luis" });
+      store.addExpense({ authorId: ana.id, concept: "De Ana" });
+
+      expect(await conceptsOf({ viewer: viewer(ana), scope: "all", authorId: marta.id, period: "2026-12" })).toEqual(["Marta uno", "Marta dos"]);
+      expect(await conceptsOf({ viewer: viewer(ana), scope: "all", authorId: ana.id, period: "2026-12" })).toEqual(["De Ana"]);
+    });
+
+    it("Pendientes de una persona sin periodo", async () => {
+      store.addExpense({ authorId: marta.id, concept: "Marta nov", period: "2026-11", date: "2026-11-10" });
+      store.addExpense({ authorId: marta.id, concept: "Marta dic", date: "2026-12-02" });
+      store.addExpense({ authorId: luis.id, concept: "Luis dic" });
+
+      expect(await conceptsOf({ viewer: viewer(ana), scope: "all", authorId: marta.id, status: "PENDING" })).toEqual(["Marta dic", "Marta nov"]);
+    });
+
+    it("Un authorId que no es de ninguna cuenta da una lista vacía", async () => {
+      store.addExpense({ authorId: marta.id, concept: "De Marta" });
+
+      expect(
+        await listExpenses({ viewer: viewer(ana), scope: "all", authorId: "00000000-0000-4000-8000-000000000000", period: "2026-12" }),
+      ).toEqual({ kind: "ok", expenses: [] });
+    });
+
+    describe("un miembro: forbidden sin consultar el repositorio", () => {
+      let calls: ExpenseListFilter[];
+
+      beforeEach(() => {
+        calls = [];
+        const list = repository.list.bind(repository);
+        repository.list = async (filter) => {
+          calls.push(filter);
+          return list(filter);
+        };
+      });
+
+      it("con scope all", async () => {
+        expect(await listExpenses({ viewer: viewer(marta), scope: "all", period: "2026-12" })).toEqual({ kind: "forbidden" });
+        expect(calls).toEqual([]);
+      });
+
+      it("con scope all y authorId, ajeno o propio", async () => {
+        for (const authorId of [luis.id, marta.id]) {
+          expect(await listExpenses({ viewer: viewer(marta), scope: "all", authorId, period: "2026-12" })).toEqual({ kind: "forbidden" });
+        }
+        expect(calls).toEqual([]);
+      });
     });
   });
 });

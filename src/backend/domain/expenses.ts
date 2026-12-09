@@ -113,10 +113,14 @@ export interface ExpenseDetail extends Expense {
   history: ExpenseEvent[];
 }
 
-/** Which expenses of one author to list (D-41: no pagination). */
+/** Which expenses to list (D-41: no pagination). */
 export interface ExpenseListFilter {
-  authorId: string;
-  /** Absent only to list every PENDING expense of the author, of any period. */
+  /**
+   * The author whose expenses to list. Absent: the whole team (D-96), which
+   * only the list service asks for, after checking the role (D-97).
+   */
+  authorId?: string | undefined;
+  /** Absent only to list every PENDING expense, of any period. */
   period?: YearMonth | undefined;
   status?: ExpenseStatus | undefined;
 }
@@ -129,8 +133,10 @@ export interface ExpenseRepository {
    * status always matches the last event (D-73).
    */
   create(input: NewExpense): Promise<Expense>;
-  /** The author's expenses, newest date first and, on the same date, last created first (D-79). */
+  /** The expenses of the filter, newest date first and, on the same date, last created first (D-79). */
   list(filter: ExpenseListFilter): Promise<Expense[]>;
+  /** How many PENDING expenses, of any period, have an author other than authorId (D-20, D-99). */
+  countPendingExcept(authorId: string): Promise<number>;
   /** The expense with its history in chronological order, or null if it does not exist. */
   findDetail(id: string): Promise<ExpenseDetail | null>;
   /**

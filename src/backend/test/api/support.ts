@@ -5,6 +5,7 @@ import type { Authenticate } from "../../application/authenticate.js";
 import type { ChangePassword } from "../../application/change-password.js";
 import type { Login } from "../../application/login.js";
 import type { Logout } from "../../application/logout.js";
+import type { CountPendingForReview } from "../../application/count-pending-for-review.js";
 import type { DecideExpense } from "../../application/decide-expense.js";
 import type { DeleteExpense } from "../../application/delete-expense.js";
 import type { GetExpense } from "../../application/get-expense.js";
@@ -44,6 +45,7 @@ export const unreachableGetExpense: GetExpense = unreachable("getExpense");
 export const unreachableUpdateExpense: UpdateExpense = unreachable("updateExpense");
 export const unreachableDeleteExpense: DeleteExpense = unreachable("deleteExpense");
 export const unreachableDecideExpense: DecideExpense = unreachable("decideExpense");
+export const unreachableCountPendingForReview: CountPendingForReview = unreachable("countPendingForReview");
 
 /**
  * createApp with harmless defaults: a healthy service, a spy logger and
@@ -63,6 +65,7 @@ export function testApp(deps: Partial<AppDependencies> = {}): Express {
     updateExpense: unreachableUpdateExpense,
     deleteExpense: unreachableDeleteExpense,
     decideExpense: unreachableDecideExpense,
+    countPendingForReview: unreachableCountPendingForReview,
     ...deps,
   });
 }

@@ -5,8 +5,9 @@ import { App } from "../app/App";
 
 // App passes the role of the session to the detail (D-95): a manager is
 // offered the decision on another person's PENDING expense; a member never is.
-// Until the list of #26, the API is simulated so that the list leads to a
-// detail of another person.
+// The API is simulated so that "Mis gastos" leads to a detail of another
+// person, for both roles; the way a manager gets there for real is
+// "Gastos del equipo" (App-team-expenses.test.tsx).
 
 const MANAGER = { id: "u2", name: "Ana Pons", email: "ana@ejemplo.es", role: "MANAGER", mustChangePassword: false };
 const MEMBER = { ...MANAGER, role: "MEMBER" };
