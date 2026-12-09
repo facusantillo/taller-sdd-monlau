@@ -196,7 +196,7 @@ Las rutas de los grupos 2 a 5 son relativas a `src/backend/`, y sus tests van en
   4. Añadir `api/validation.ts` y `RejectExpenseForm` al *Impact* de `proposal.md`: hecho.
 
   Después, 48 tests de integración y 314 de frontend en verde, y `npm run check` y `openspec validate --strict` también.
-- [ ] 9.4 Redactar `openspec/changes/add-expense-decisions/VALIDATION.md` a partir de `docs/templates/VALIDATION.md`. Las secciones 1 a 9 se rellenan solo con lo que de verdad se ha ejecutado:
+- [x] 9.4 Redactar `openspec/changes/add-expense-decisions/VALIDATION.md` a partir de `docs/templates/VALIDATION.md`. Las secciones 1 a 9 se rellenan solo con lo que de verdad se ha ejecutado:
   - Cada escenario de las specs con su test.
   - G-01 a G-08 según apliquen: G-04 con los permisos de las dos rutas; G-06 parcial, con 9.1, y lo que queda para #26; G-07 con las carreras de 3.1 y 5.1. G-05 y G-08 no aplican: no hay reglas de fecha nuevas ni migraciones.
   - El gate del slice en lo que cubre este change: S-04-G1 en su parte de decisiones, con 4.3; S-04-G2, con 3.1 y 5.1. Anotar que la parte del contador de S-04-G1 y S-04-G3 son de #26.
