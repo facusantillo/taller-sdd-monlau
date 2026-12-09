@@ -33,3 +33,6 @@ Cada fallo que se registra termina en algo duradero: un test, un check, un hook 
 | [FAIL-0011](FAIL-0011-procesos-huerfanos.md) | Al parar la app en segundo plano, `tsx` y Vite siguieron escuchando. | Parar el árbol de procesos y comprobar los puertos (`AGENTS.md`) |
 | [FAIL-0012](FAIL-0012-gate-local-con-el-indice.md) | El SDD gate en local se probó con el archivado solo en el índice. | El comando del gate y cuándo se ejecuta, en `AGENTS.md` |
 | [FAIL-0013](FAIL-0013-capturas-fuera-de-carpeta.md) | Las capturas del navegador fallaron fuera de su carpeta. | `.playwright-mcp/` como única carpeta, en `AGENTS.md` |
+| [FAIL-0014](FAIL-0014-extension-como-decision.md) | Una respuesta de la persona se extendió a otro campo, con la etiqueta de su decisión. | «Decidido por la persona» solo si la pregunta nombró ese punto (`rules.proposal`) |
+| [FAIL-0015](FAIL-0015-tarea-que-no-se-cumple-en-su-orden.md) | Tareas cuya comprobación solo se cumplía con una tarea posterior. | Cada comprobación pasa al terminar su tarea, en orden (`rules.tasks`) |
+| [FAIL-0016](FAIL-0016-parar-servidores-era-un-procedimiento.md) | La prevención de FAIL-0011 era un procedimiento manual. | `npm run stop` (`scripts/stop-dev.mjs`) |

@@ -110,6 +110,7 @@ rules:
     - List every /api/v1 endpoint added or changed.
     - Include a "Documentos de la iniciativa" section listing every edit this change will make to 01-prd.md, 02-solution.md or 03-slices.md, or saying it makes none.
     - Before writing the proposal, ask the person about every change to the contract in 02-solution.md (route, method, status code or error code), even one that already exists on other routes. A contract change is a question, never only a note.
+    - Mark a point as decided by the person only if a question named exactly that point (the field, the route, the code). Applying an answer to another field or route is a new question, never an extension labelled as the person's decision.
   design:
     - Record every decision as D-XX with its rationale, the alternatives rejected and its risks.
     - Include at least one Mermaid diagram (sequence, flow or state).
@@ -125,6 +126,7 @@ rules:
     - Order as vertical slices - RED, then GREEN, then REFACTOR.
     - Every behaviour has its test task BEFORE its implementation task.
     - No task exceeds 2 hours; if one grows, split it.
+    - Write the check of each task so it can pass when that task ends, in the listed order. If a check depends on a later task, move the check to that task.
     - Mark with [MANUAL] the tasks that need the running environment or a person.
     - A [MANUAL] task that observes a state before and after an irreversible step (installing, migrating, deleting, closing a period) lists its checks in that order and names the irreversible step.
     - A [MANUAL] task that needs accounts in the running app uses npm run e2e:db (invented credentials on a throwaway database), never the person's installation or credentials.
