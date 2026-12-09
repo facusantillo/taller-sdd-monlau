@@ -15,6 +15,7 @@ Repositorio de ejemplo de **Spec-Driven Development (SDD)** con agentes de IA. L
 | Skills del agente (OpenSpec y propias) | `.agents/skills/` (Copilot, OpenCode), `.claude/skills/` (Claude Code) |
 | Guardarraíles: hooks de agente, checks, gate SDD | [`scripts/`](scripts/), [`lefthook.yml`](lefthook.yml), [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | Plantillas: validación, ADR, fallos | [`docs/templates/`](docs/templates/) |
+| Fallos registrados y su prevención, decisiones de arquitectura | [`docs/failures/`](docs/failures/), [`docs/decisions/`](docs/decisions/) |
 | Controles de seguridad | [`SECURITY.md`](SECURITY.md) |
 
 ## Del problema al código: tres niveles
@@ -35,12 +36,26 @@ explore → propose → apply (test-first) → verify → VALIDATION.md firmado 
 
 El agente trabaja entre los gates; **la persona es dueña de los gates y el agente nunca firma**.
 
+## El harness evoluciona con el producto
+
+Un harness no se instala y ya. Nace lejos de su versión final y mejora con el código, con las necesidades que van surgiendo y con los errores que el agente comete en el proceso. Cada error que se repite se registra en [`docs/failures/`](docs/failures/) con su prevención: una regla, una plantilla, un hook o un comando. Esa prevención entra en el harness.
+
+Por eso los tags van de dos en dos ([ADR-0001](docs/decisions/ADR-0001-versionado-harness-por-slice.md)): cuando se cierra un slice, su tag marca el producto, y la versión del harness que le sigue recoge lo que ese slice enseñó.
+
+| Tag | Qué marca |
+|---|---|
+| `harness-v1.0.0` | El harness inicial, antes de la primera línea de producto. |
+| `harness-v1.1.0` | Un sub-issue y una PR por change, y el explore opcional. Sigue sin producto: es el punto de partida para tu proyecto. |
+| `slice-S-01` | El slice S-01 «Instalar y entrar» cerrado: arranque, instalación y acceso, y cambio de contraseña. |
+| `harness-v1.2.0` | Lo que enseñó S-01: ocho fallos registrados, de FAIL-0001 a FAIL-0008, con su prevención, y `npm run e2e:db` para probar con cuentas inventadas. |
+
 ## Cómo recorrer el repo
 
 El historial de git cuenta cómo se construyó: cada pieza del harness llega en su propio commit, con el motivo de por qué existe.
 
 ```bash
 git log --oneline --reverse
+git log --oneline --decorate --simplify-by-decoration   # solo los tags: slices y versiones del harness
 ```
 
 ## Requisitos
@@ -140,6 +155,14 @@ npm run build
 npm start         # app completa en http://localhost:3000
 ```
 
+Para probar de punta a punta con cuentas, sin tocar tus datos ni escribir tus contraseñas en el navegador del agente, hay una base de datos desechable dentro del mismo contenedor:
+
+```bash
+npm run e2e:db -- up          # crea la base, la migra e instala dos responsables con contraseñas aleatorias
+npm run e2e:db -- run dev     # arranca la app contra ella (o run start)
+npm run e2e:db -- down        # la borra
+```
+
 Pruebas del producto:
 
 ```bash
@@ -152,7 +175,7 @@ npm run typecheck
 
 ## Cómo adaptarlo a tu proyecto
 
-El tag `harness-v1.1.0` marca el harness completo, antes de la primera línea de producto. Puedes partir de ahí:
+El tag `harness-v1.1.0` marca el harness antes de la primera línea de producto. Puedes partir de ahí. Los tags posteriores (`harness-v1.2.0` en adelante) traen un harness más maduro, pero también el producto de ejemplo, que tendrías que borrar.
 
 ```bash
 git clone --branch harness-v1.1.0 https://github.com/facusantillo/taller-sdd-monlau.git mi-proyecto

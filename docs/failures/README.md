@@ -14,10 +14,17 @@ Cada fallo que se registra termina en algo duradero: un test, un check, un hook 
 
 1. Copia [`../templates/FAILURE.md`](../templates/FAILURE.md) como `FAIL-NNNN-titulo-corto.md`, con el siguiente número libre.
 2. La sección **Prevención** es obligatoria y apunta a algo que existe en el repositorio. `npm run check` falla si está vacía.
-3. Si la prevención necesita código (un test, un check), se hace en un change propio.
+3. Si la prevención necesita código del producto, se hace en un change de OpenSpec. Si es del harness (una regla, una plantilla, un hook, un comando), entra en la PR que evoluciona el harness al cerrar el slice ([ADR-0001](../decisions/ADR-0001-versionado-harness-por-slice.md)).
 
 ## Índice
 
 | Fallo | Qué pasó | Prevención |
 |---|---|---|
-| | | |
+| [FAIL-0001](FAIL-0001-openspec-global.md) | El agente llamó al OpenSpec global, de otra versión. | `npx --no-install openspec` en `AGENTS.md`; aviso del hook `session-context.mjs` |
+| [FAIL-0002](FAIL-0002-contrato-sin-preguntar.md) | El contrato de `02-solution.md` cambió sin preguntarlo. | «Documentos de la iniciativa» en la propuesta (`rules.proposal`) |
+| [FAIL-0003](FAIL-0003-gitleaks-tras-validar.md) | gitleaks saltó al hacer el commit, con todo validado. | Hooks de commit en la tarea de suite completa (`rules.tasks`) |
+| [FAIL-0004](FAIL-0004-verify-sin-ejecutar.md) | Un change se archivó sin pasar por el verify. | Tarea de verify y sección «Verify» en `VALIDATION.md` |
+| [FAIL-0005](FAIL-0005-manual-orden-estados.md) | Una prueba manual perdió el estado «antes». | Orden de las comprobaciones en las tareas `[MANUAL]` (`rules.tasks`) |
+| [FAIL-0006](FAIL-0006-credencial-vista-en-navegador.md) | El agente intentó usar una contraseña vista en el navegador. | Regla del navegador en `AGENTS.md`; `npm run e2e:db` |
+| [FAIL-0007](FAIL-0007-job-ci-no-exigido.md) | Un job del CI no estaba entre los checks exigidos. | Ruleset corregido; nota en `ci.yml` y `AGENTS.md` |
+| [FAIL-0008](FAIL-0008-entorno-de-prueba-improvisado.md) | El agente improvisó un entorno de prueba sin preguntar. | `npm run e2e:db` (`scripts/e2e-db.mjs`) |

@@ -1,7 +1,7 @@
 # Validación: `<change-name>`
 
-> Copia esta plantilla en `openspec/changes/<change-name>/VALIDATION.md` al terminar `verify`.
-> Es un **registro descriptivo** de lo que se ejecutó para validar el change. El agente redacta las secciones 1 a 8 **solo con lo que de verdad ejecutó**; nunca da por bueno algo que no corrió. La sección 9 la rellena una persona, y el agente nunca la toca (un hook lo impide).
+> Copia esta plantilla en `openspec/changes/<change-name>/VALIDATION.md` al terminar `/openspec-verify-change`.
+> Es un **registro descriptivo** de lo que se ejecutó para validar el change. El agente redacta las secciones 1 a 9 **solo con lo que de verdad ejecutó**; nunca da por bueno algo que no corrió. La sección 10 la rellena una persona, y el agente nunca la toca (un hook lo impide).
 
 ## 1. Qué se ejecutó
 
@@ -36,6 +36,7 @@ Las comprobaciones de `03-slices.md` para este slice y del gate común de `02-so
 
 - **Corregido durante el apply:** qué falló, por qué y cómo se arregló (decisión D-XX o test que lo cubre).
 - **Corregido durante la validación:** ídem, indicando si se decidió con la persona.
+- **Decisiones del apply que la spec no fija:** cada decisión pequeña que tomó el agente sin que la spec ni el design la fijaran (un texto, una comprobación defensiva), con el test que la cubre. Lo que cambia el contrato o un comportamiento de las specs no va aquí: se pregunta antes.
 - **Observaciones previas, no introducidas por este change:** candidatas a un change futuro.
 - Si un fallo no era obvio, enlaza su nota en `docs/failures/`. Si no hay nada: "Ningún defecto encontrado".
 
@@ -55,17 +56,29 @@ Preguntas que nadie escribió como escenario y que conviene responder.
 | Build | Sin errores ni avisos nuevos |
 | Tests (después del change) | N tests, 0 fallos |
 | Harness | `npm run check` en verde; `openspec validate <change-name> --strict` válido |
+| Hooks de commit | `git add -A` y `npx --no-install lefthook run pre-commit` en verde (gitleaks: «no leaks found»), antes de validar |
 | TDD | Qué falló primero en cada slice (error de compilación, aserción en rojo…) y qué tests, si alguno, nacieron en verde y por qué |
 
-## 7. Limitaciones conocidas
+## 7. Verify
+
+Resultado de `/openspec-verify-change` sobre el estado final del change. El archivado no se hace sin esta sección.
+
+- **Ejecutado:** AAAA-MM-DD, sobre el commit `<sha>` o el árbol de trabajo validado.
+- **Resultado:** N críticos, N avisos, N sugerencias. La firma pendiente cuenta como crítico esperado.
+
+| Hallazgo | Tipo | Qué se hizo |
+|---|---|---|
+| ... | Crítico, aviso o sugerencia | Corregido (cómo) o se archiva así: decisión de la persona y motivo |
+
+## 8. Limitaciones conocidas
 
 Lo que queda verificado solo por tests, o sin verificar, y por qué. **No esconder aquí un fallo.** Si no hay nada: "Ninguna".
 
-## 8. Estado en que queda el entorno
+## 9. Estado en que queda el entorno
 
 Datos de prueba creados, procesos a medio camino o cualquier cosa que la siguiente persona deba saber. Si no aplica: "Nada que señalar".
 
-## 9. Firma
+## 10. Firma
 
 Solo una persona rellena esta sección. Al firmar, responde de la evidencia de este registro.
 

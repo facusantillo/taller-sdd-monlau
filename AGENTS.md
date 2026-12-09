@@ -35,6 +35,7 @@ Expense Tracker, an app for managing small team expenses, built with Spec-Driven
 - No secrets in the repo. Do not read or write `.env`.
 - Do not add a dependency unless the change's `design.md` justifies it, and pin it to an exact version (never `^` or `~`).
 - No `git push` or destructive git operations unless asked.
+- A new job in `.github/workflows/ci.yml` is also added, with its exact name, to the required checks of the `main` ruleset on GitHub. Say so to the person: it is a GitHub setting, outside the repository.
 
 ## Commands
 
@@ -48,13 +49,15 @@ Run everything from the repository root. Do not invent commands that are not lis
   - `npm run test:integration`: tests against PostgreSQL; need `DATABASE_URL`. Each run migrates and uses its own schema `it_<timestamp>` and drops it, never touching the data of `DATABASE_URL`.
   - `npm run setup`: the installation. Creates the two first managers (temporary password) and the start month from the `SETUP_*` variables of the root `.env` (see `.env.example`); refuses if any account exists. `npm run setup -- --check` only says whether it is done (exit 0 done, 3 pending). The person runs the real installation: agents never write `.env`.
   - `npm run typecheck`, `npm run build`, `npm start` (production: the API serves the built interface).
+  - `npm run e2e:db -- up`: a throwaway database and role in the local PostgreSQL container, migrated and installed with two managers whose temporary passwords are random (printed, and kept in the ignored `.e2e/state.json`). `npm run e2e:db -- run <script>` runs an npm script against it (`dev`, `start`, `setup -- --check`); `npm run e2e:db -- down` drops it. Use it for `[MANUAL]` tasks that need accounts; it never reads `.env`.
   - `npm run dev:api` and `npm run dev:web`: backend or frontend alone in development, when the database is already up.
   - `npm run db:up` (PostgreSQL with docker-compose), `npm run db:migrate` (apply migrations), `npm run db:migrate:dev -- --name <name>` (create a migration; never edit one by hand).
   - The database and `npm start` read the root `.env`, which the person creates from `.env.example`. Agents never read or write it.
-- Change status: `openspec list`, `openspec status --change <name>`, `openspec show <name>`.
-- Validate artifacts: `openspec validate --all`.
+- OpenSpec is a pinned dev dependency: always run it as `npx --no-install openspec …`, also when a skill writes `openspec …`. A global `openspec` may be another version and fail in odd ways.
+- Change status: `npx --no-install openspec list`, `npx --no-install openspec status --change <name>`, `npx --no-install openspec show <name>`.
+- Validate artifacts: `npx --no-install openspec validate --all`.
 - Code index: `npm run graph:init` builds it once; `npm run graph -- explore "<question>"` queries it. When the `codegraph_explore` MCP tool is available, use it for structural questions (how X works, who calls Y, what breaks if Z changes) before grepping or reading files. Never run codegraph through `npx` or a global install.
-- Browser: the `playwright` MCP server (`scripts/playwright-mcp.mjs`, a visible Edge with an in-memory profile) is for checking the interface of the running app during apply and verify, such as the `[MANUAL]` interface tasks. Open only `localhost`, `127.0.0.1` or `[::1]`, never external sites or `file://`, and never use `browser_run_code_unsafe`; a hook blocks all of these. Never run it through `npx` or a global install.
+- Browser: the `playwright` MCP server (`scripts/playwright-mcp.mjs`, a visible Edge with an in-memory profile) is for checking the interface of the running app during apply and verify, such as the `[MANUAL]` interface tasks. Open only `localhost`, `127.0.0.1` or `[::1]`, never external sites or `file://`, and never use `browser_run_code_unsafe`; a hook blocks all of these. Snapshots show what is typed in password fields: never reuse a credential you see in the browser. Tests that need accounts use the invented ones of `npm run e2e:db`. Never run it through `npx` or a global install.
 
 ## Where to look
 
