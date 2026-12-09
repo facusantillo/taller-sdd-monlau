@@ -108,6 +108,8 @@ rules:
     - Explain the problem for the user, not the technical solution.
     - Include an "Out of scope" section.
     - List every /api/v1 endpoint added or changed.
+    - Include a "Documentos de la iniciativa" section listing every edit this change will make to 01-prd.md, 02-solution.md or 03-slices.md, or saying it makes none.
+    - Before writing the proposal, ask the person about every change to the contract in 02-solution.md (route, method, status code or error code), even one that already exists on other routes. A contract change is a question, never only a note.
   design:
     - Record every decision as D-XX with its rationale, the alternatives rejected and its risks.
     - Include at least one Mermaid diagram (sequence, flow or state).
@@ -124,9 +126,13 @@ rules:
     - Every behaviour has its test task BEFORE its implementation task.
     - No task exceeds 2 hours; if one grows, split it.
     - Mark with [MANUAL] the tasks that need the running environment or a person.
+    - A [MANUAL] task that observes a state before and after an irreversible step (installing, migrating, deleting, closing a period) lists its checks in that order and names the irreversible step.
+    - A [MANUAL] task that needs accounts in the running app uses npm run e2e:db (invented credentials on a throwaway database), never the person's installation or credentials.
     - Follow the patterns already in the repository; do not add a second way of doing the same thing.
     - Tests are deterministic - no dependence on the real clock or the network in unit tests.
-    - The second-to-last task drafts openspec/changes/<change>/VALIDATION.md from docs/templates/VALIDATION.md, filling sections 1-8 only with what was actually run; section 9 (signature) stays empty.
+    - Before the verify task, a task runs the full suite and then stages the change (git add -A) and runs npx --no-install lefthook run pre-commit, so gitleaks and the other commit hooks see it before anything is validated.
+    - The third-to-last task runs /openspec-verify-change on the final state of the change. Its critical issues are fixed before going on (the pending signature is expected), and the person decides on each warning or suggestion left open.
+    - The second-to-last task drafts openspec/changes/<change>/VALIDATION.md from docs/templates/VALIDATION.md, filling sections 1-9 only with what was actually run, including the verify result and the person's decisions; section 10 (signature) stays empty.
     - The last task is "- [ ] [MANUAL] Validación registrada en VALIDATION.md y firmada por la persona responsable"; the agent never ticks it.
 
 operations:
@@ -135,7 +141,9 @@ operations:
       - Tick each tasks.md checkbox as soon as the task is done, not at the end.
       - If you find a gap or a contradiction in the spec or the design, stop and ask; do not resolve it yourself.
       - A red test is fixed in the implementation, never by weakening the test.
+      - List in VALIDATION.md section 4, "Decisiones del apply que la spec no fija", every small decision you took that the spec and the design do not fix (a text, a defensive check). Anything that changes the contract or a behaviour in the specs is a gap: stop and ask.
   archive:
     guidance:
-      - Do not archive unless VALIDATION.md is signed by a person (section 9 filled in and the confirmation box ticked). The SDD gate in CI rejects the PR otherwise.
+      - Do not archive unless VALIDATION.md is signed by a person (section 10 filled in and the confirmation box ticked). The SDD gate in CI rejects the PR otherwise.
+      - Do not archive unless the "Verify" section of VALIDATION.md is filled in: /openspec-verify-change ran on the final state, and every finding left open has the person's decision. If it is missing, say so and stop.
       - After archiving, check that the specs were synced to openspec/specs/.

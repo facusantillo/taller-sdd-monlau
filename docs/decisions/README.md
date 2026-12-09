@@ -14,4 +14,4 @@ Las decisiones de un change viven en su `design.md` como D-XX. Una decisión sub
 
 | ADR | Decisión | Estado |
 |---|---|---|
-| | | |
+| [ADR-0001](ADR-0001-versionado-harness-por-slice.md) | Versionar el harness junto al producto: un tag por slice cerrado y una evolución del harness detrás. | Aceptada |

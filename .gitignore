@@ -19,6 +19,9 @@ src/backend/infrastructure/prisma/generated/
 # Capturas y salidas del MCP de Playwright (scripts/playwright-mcp.mjs)
 .playwright-mcp/
 
+# Base de prueba desechable (npm run e2e:db): conexión y contraseñas inventadas
+.e2e/
+
 # Configuración local de herramientas
 .claude/settings.local.json
 

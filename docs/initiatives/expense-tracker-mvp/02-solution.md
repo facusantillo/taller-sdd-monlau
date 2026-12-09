@@ -276,7 +276,7 @@ Además de las reglas de `openspec/config.yaml`, todo change de esta iniciativa 
 | G-06 | Los flujos del slice se han probado a mano en un móvil (o un navegador a 360 px) y en escritorio con la aplicación arrancada. | Tarea `[MANUAL]` en `VALIDATION.md` con lo comprobado en cada dispositivo. |
 | G-07 | Si el slice escribe historial o transiciones, el estado guardado coincide con el último evento y los cambios simultáneos responden `409`. | Tests de servicio de aplicación nombrados en `VALIDATION.md`. |
 | G-08 | Los cambios de esquema tienen su migración generada con `prisma migrate` y aplicada desde cero sin errores. | Nombre de la migración y salida de la aplicación en `VALIDATION.md`. |
-| G-09 | `VALIDATION.md` está firmado por la persona responsable del change. | Sección 9 de `VALIDATION.md` rellenada y casilla marcada; el gate de la PR (`scripts/sdd_gate.mjs`) lo comprueba. |
+| G-09 | `VALIDATION.md` está firmado por la persona responsable del change. | Sección «Firma» de `VALIDATION.md` rellenada y casilla marcada; el gate de la PR (`scripts/sdd_gate.mjs`) lo comprueba. |
 
 ## 8. Matriz de trazabilidad
 

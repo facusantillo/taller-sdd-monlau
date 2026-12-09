@@ -1,8 +1,11 @@
 # CI: the same checks as the local pre-commit hook, plus what only makes sense
 # on a pull request (the SDD gate and the dependency review).
 #
-# Local hooks can be skipped; CI cannot. Branch protection on main makes these
-# jobs required, so nothing merges without passing them.
+# Local hooks can be skipped; CI cannot. The "main protegida" ruleset makes
+# these jobs required, so nothing merges without passing them. That list lives
+# on GitHub, not here: a new job is also added to the ruleset's required
+# checks, with its exact name, or a PR can merge without waiting for it
+# (docs/failures/FAIL-0007-job-ci-no-exigido.md).
 #
 # Security baseline:
 #   - Read-only GITHUB_TOKEN by default; no job asks for more.
