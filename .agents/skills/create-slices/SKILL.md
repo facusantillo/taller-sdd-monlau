@@ -25,6 +25,7 @@ The slices document is **level 3** of refinement. Each slice is the **smallest u
 1. **Group the RF-XX into slices** following the definition above. Every RF goes to at least one slice; if an RF is split across slices, say which part goes where.
 2. **Order the slices** by dependency first, then by value and risk: what unblocks the rest, what proves the riskiest decision early, what the user needs first. Write the reason for the order.
 3. **For each slice**, name the OpenSpec changes you expect (kebab-case, one per concern). It is an estimate: the SDD Engineer may open more.
+   - Order the changes of a slice so that each one can be walked end to end in the interface on its own. When that is not possible (the way in to a screen arrives with a later change), say in the slice section which gate checks each change closes, so the first change does not discover it halfway.
 4. **Add slice-specific gate checks** on top of the common gate (G-XX) of `02-solution.md`.
 5. **Write the document with the structure below** and a Mermaid map of the slices.
 6. **Never mark the document as `Aprobado`.** The person approves it.
@@ -75,7 +76,7 @@ Por qué este orden: dependencias, valor y riesgo.
 | Requisitos | RF-01, RF-02 (y qué parte, si un RF se reparte) |
 | Decisiones | D-XX relevantes |
 | Depende de | S-XX, o "Ninguno" |
-| Changes previstos | `change-name` (#sub-issue), uno por concern |
+| Changes previstos | `change-name` (#sub-issue), uno por concern, en orden; si uno no se puede recorrer de punta a punta en la interfaz, qué comprobaciones del gate cierra cada uno |
 
 **Gate del slice** (además del gate común de `02-solution.md`):
 | Id | Comprobación | Evidencia |
@@ -97,6 +98,7 @@ RF aplazados o ideas futuras, cada una con el motivo (por ejemplo, un no-objetiv
 - [ ] Every RF-XX of `02-solution.md` belongs to at least one slice.
 - [ ] No slice is a horizontal layer; slice 1 is a thin end-to-end flow.
 - [ ] Every slice states its user value, dependencies and expected changes.
+- [ ] In a slice with several changes, each change can be walked end to end, or the slice says which gate checks each one closes.
 - [ ] Every slice has at least one specific gate check with its evidence.
 - [ ] The order has a written reason and the Mermaid map matches the dependencies.
 - [ ] Every expected change has its sub-issue under its slice's issue, and `03-slices.md` names both numbers.

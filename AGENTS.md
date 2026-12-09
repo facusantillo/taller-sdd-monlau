@@ -20,7 +20,7 @@ Expense Tracker, an app for managing small team expenses, built with Spec-Driven
    - `03-slices.md` (`/create-slices`): the vertical slices; each one is an issue.
 2. **Each slice is delivered through one or more OpenSpec changes:** (explore) → propose → apply → verify → signed `VALIDATION.md` → archive → PR. Each change has a sub-issue under its slice's issue, its own branch and its own PR.
    - Explore only when the change has open questions that `02-solution.md` does not answer; otherwise start with propose.
-   - Once the person approves the proposal, replace the change's sub-issue body with a summary of `proposal.md` (problem, scope, out of scope, endpoints) through the GitHub MCP server. If the change was split or merged, update the sub-issues as `/create-slices` describes.
+   - Once the person approves the proposal (running `/openspec-apply-change` on it is the approval), replace the change's sub-issue body with a summary of `proposal.md` (problem, scope, out of scope, endpoints) through the GitHub MCP server. If the change was split or merged, update the sub-issues as `/create-slices` describes.
    - The PR body says `Closes #<sub-issue>`. If it is the last open change of its slice, it also says `Closes #<slice issue>`, and its `VALIDATION.md` covers the slice gate.
    - When archiving, update the slice's row in the progress table of `03-slices.md`.
 3. **Test-first:** RED → GREEN → REFACTOR, in vertical slices.

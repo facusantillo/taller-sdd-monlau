@@ -122,6 +122,7 @@ rules:
     - At least 2 scenarios per requirement - happy path plus an edge or invalid case.
     - Describe observable behaviour, never the implementation.
     - Use the DOMAIN VOCABULARY terms; never invent synonyms.
+    - A behaviour that only holds until a later change arrives ("hasta que exista...") goes in a requirement of its own, so the change that ends it removes that requirement with REMOVED. OpenSpec cannot remove a single scenario.
   tasks:
     - Order as vertical slices - RED, then GREEN, then REFACTOR.
     - Every behaviour has its test task BEFORE its implementation task.
@@ -143,6 +144,8 @@ operations:
       - Tick each tasks.md checkbox as soon as the task is done, not at the end.
       - If you find a gap or a contradiction in the spec or the design, stop and ask; do not resolve it yourself.
       - A red test is fixed in the implementation, never by weakening the test.
+      - Before writing a test file, open a neighbouring test of the same kind and use its imports, helpers and matchers; never a library the workspace does not install.
+      - Create and edit files with the file-editing tool, never with node -e, echo or shell redirection; shell quoting changes the text without warning.
       - List in VALIDATION.md section 4, "Decisiones del apply que la spec no fija", every small decision you took that the spec and the design do not fix (a text, a defensive check). Anything that changes the contract or a behaviour in the specs is a gap; stop and ask.
   archive:
     guidance:
