@@ -1,8 +1,10 @@
 import type { LocalDate } from "../../domain/calendar.js";
 import type {
   ConditionalWrite,
+  DecisionWrite,
   Expense,
   ExpenseChange,
+  ExpenseDecision,
   ExpenseDetail,
   ExpenseListFilter,
   ExpenseRepository,
@@ -91,18 +93,7 @@ export class PrismaExpenseRepository implements ExpenseRepository {
 
   /** One query with the author and each actor's name; the history by instant (D-33, D-79). The id must be a UUID. */
   async findDetail(id: string): Promise<ExpenseDetail | null> {
-    const row = await this.prisma.expense.findUnique({
-      where: { id },
-      include: {
-        author: AUTHOR,
-        events: { orderBy: [{ at: "asc" }, { id: "asc" }], include: { actor: AUTHOR } },
-      },
-    });
-    if (!row) return null;
-    return {
-      ...toExpense(row),
-      history: row.events.map(({ type, actor, at, reason }) => ({ type, actor, at, reason })),
-    };
+    return readDetail(this.prisma, id);
   }
 
   /**
@@ -123,6 +114,26 @@ export class PrismaExpenseRepository implements ExpenseRepository {
     });
   }
 
+  /**
+   * One conditional UPDATE … WHERE status = 'PENDING' AND "updatedAt" = seen, and
+   * its event, in one transaction (D-33, D-36, D-91). As in update, PostgreSQL
+   * evaluates the condition again on the committed row if another transaction
+   * changed it first: a second decision sees it no longer PENDING, a decision
+   * after an edit sees another updatedAt. The status and the event exist
+   * together or not at all.
+   */
+  async decide(id: string, { type, actorId, at, reason, seenUpdatedAt }: ExpenseDecision): Promise<DecisionWrite> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.expense.updateMany({
+        where: { id, status: "PENDING", updatedAt: seenUpdatedAt },
+        data: { status: type, updatedAt: at },
+      });
+      if (count === 0) return missedDecision(tx, id);
+      await tx.expenseEvent.create({ data: { expenseId: id, type, actorId, at, reason } });
+      return { kind: "done", value: (await readDetail(tx, id))! };
+    });
+  }
+
   /** The same conditional write as update; the events go through the cascade of their key (D-34). */
   async delete(id: string): Promise<ConditionalWrite<void>> {
     return this.prisma.$transaction(async (tx) => {
@@ -131,6 +142,30 @@ export class PrismaExpenseRepository implements ExpenseRepository {
       return { kind: "done", value: undefined };
     });
   }
+}
+
+/** The expense with its author and its history by instant, or null; inside a transaction or not. */
+async function readDetail(db: PrismaClient | Prisma.TransactionClient, id: string): Promise<ExpenseDetail | null> {
+  const row = await db.expense.findUnique({
+    where: { id },
+    include: {
+      author: AUTHOR,
+      events: { orderBy: [{ at: "asc" }, { id: "asc" }], include: { actor: AUTHOR } },
+    },
+  });
+  if (!row) return null;
+  return {
+    ...toExpense(row),
+    updatedAt: row.updatedAt,
+    history: row.events.map(({ type, actor, at, reason }) => ({ type, actor, at, reason })),
+  };
+}
+
+/** Why a decision changed no row (D-91): the expense is gone, no longer PENDING, or no longer the version reviewed. */
+async function missedDecision(tx: Prisma.TransactionClient, id: string): Promise<DecisionWrite> {
+  const row = await tx.expense.findUnique({ where: { id }, select: { status: true } });
+  if (!row) return { kind: "gone" };
+  return row.status === "PENDING" ? { kind: "changed" } : { kind: "not-pending" };
 }
 
 /** Why a conditional write changed no row: the expense is gone, or it is no longer PENDING. */

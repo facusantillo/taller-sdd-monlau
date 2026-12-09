@@ -2,8 +2,10 @@ import { randomUUID } from "node:crypto";
 import type { Account, AccountRepository, PasswordChange } from "../../domain/accounts.js";
 import type {
   ConditionalWrite,
+  DecisionWrite,
   Expense,
   ExpenseChange,
+  ExpenseDecision,
   ExpenseDetail,
   ExpenseEventType,
   ExpenseListFilter,
@@ -195,7 +197,7 @@ export class InMemoryExpenseRepository implements ExpenseRepository {
       .filter((ev) => ev.expenseId === id)
       .sort((a, b) => a.at.getTime() - b.at.getTime() || a.id.localeCompare(b.id))
       .map(({ type, actorId, at, reason }) => ({ type, actor: this.person(actorId), at, reason }));
-    return { ...this.toExpense(stored), history };
+    return { ...this.toExpense(stored), updatedAt: stored.updatedAt, history };
   }
 
   /** The same condition as the Prisma write (D-83): only a PENDING expense changes; nothing else does. */
@@ -215,6 +217,17 @@ export class InMemoryExpenseRepository implements ExpenseRepository {
     this.store.expenses = this.store.expenses.filter((e) => e.id !== id);
     this.store.expenseEvents = this.store.expenseEvents.filter((ev) => ev.expenseId !== id);
     return { kind: "done", value: undefined };
+  }
+
+  /** The same conditions as the Prisma write (D-91), in its order: the status and its event together. */
+  async decide(id: string, { type, actorId, at, reason, seenUpdatedAt }: ExpenseDecision): Promise<DecisionWrite> {
+    const stored = this.store.expenses.find((e) => e.id === id);
+    if (!stored) return { kind: "gone" };
+    if (stored.status !== "PENDING") return { kind: "not-pending" };
+    if (stored.updatedAt.getTime() !== seenUpdatedAt.getTime()) return { kind: "changed" };
+    Object.assign(stored, { status: type, updatedAt: at });
+    this.store.addEvent({ expenseId: id, type, actorId, at, reason });
+    return { kind: "done", value: (await this.findDetail(id))! };
   }
 
   private person(id: string): { id: string; name: string } {

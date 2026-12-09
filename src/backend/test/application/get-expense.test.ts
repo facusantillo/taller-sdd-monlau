@@ -49,6 +49,7 @@ describe("createGetExpense", () => {
       status: "REJECTED",
       author: { id: marta.id, name: "Marta Ruiz" },
       createdAt: CREATED_AT,
+      updatedAt: CREATED_AT,
       history: [
         { type: "CREATED", actor: { id: marta.id, name: "Marta Ruiz" }, at: CREATED_AT, reason: null },
         { type: "REJECTED", actor: { id: ana.id, name: "Ana Pons" }, at: REJECTED_AT, reason: "Falta el ticket" },

@@ -163,6 +163,7 @@ describe("PrismaExpenseRepository y PrismaPeriodRepository (integración con Pos
       expect(detail).toEqual({
         ...created,
         date: "2027-01-01",
+        updatedAt: CREATED_AT,
         history: [
           { type: "CREATED", actor: { id: martaId, name: "Marta Ruiz" }, at: CREATED_AT, reason: null },
           { type: "REJECTED", actor: { id: ana.id, name: "Ana Pons" }, at: rejectedAt, reason: "Falta el ticket" },
@@ -281,6 +282,136 @@ describe("PrismaExpenseRepository y PrismaPeriodRepository (integración con Pos
       expect(["done", "gone"]).toContain(updated.kind);
       expect(await prisma.expense.findUnique({ where: { id: created.id } })).toBeNull();
       expect(await prisma.expenseEvent.count({ where: { expenseId: created.id } })).toBe(0);
+    });
+  });
+
+  describe("decide (escritura condicional de una decisión, D-91)", () => {
+    const MISSING = "00000000-0000-4000-8000-000000000000";
+    const DECIDED_AT = new Date("2026-12-09T11:00:00.456Z");
+    let anaId: string;
+    let luisId: string;
+
+    beforeEach(async () => {
+      anaId = (await prisma.user.create({ data: { name: "Ana Pons", email: "ana@ejemplo.es", passwordHash: "h", role: "MANAGER" } })).id;
+      luisId = (await prisma.user.create({ data: { name: "Luis Gil", email: "luis@ejemplo.es", passwordHash: "h", role: "MANAGER" } })).id;
+    });
+
+    const approveBy = (actorId: string, data: Partial<Parameters<typeof expenses.decide>[1]> = {}) => ({
+      type: "APPROVED" as const,
+      actorId,
+      at: DECIDED_AT,
+      reason: null,
+      seenUpdatedAt: CREATED_AT,
+      ...data,
+    });
+    const eventsOf = (id: string) => prisma.expenseEvent.findMany({ where: { expenseId: id }, orderBy: [{ at: "asc" }, { id: "asc" }] });
+    /** G-07: the stored status is the result of the last event. */
+    const expectStatusMatchesLastEvent = async (id: string) => {
+      const events = await eventsOf(id);
+      const last = events.at(-1)!.type;
+      const stored = await prisma.expense.findUniqueOrThrow({ where: { id } });
+      expect(stored.status).toBe(last === "CREATED" || last === "REVERTED" ? "PENDING" : last);
+    };
+
+    it("findDetail devuelve updatedAt con milisegundos", async () => {
+      const created = await expenses.create(newExpense());
+
+      expect((await expenses.findDetail(created.id))?.updatedAt).toEqual(CREATED_AT);
+    });
+
+    it("decide cambia el estado y updatedAt, añade el evento y devuelve el detalle con el evento al final", async () => {
+      const created = await expenses.create(newExpense());
+
+      const written = await expenses.decide(created.id, approveBy(anaId, { type: "REJECTED", reason: "Falta el ticket" }));
+
+      expect(written).toEqual({
+        kind: "done",
+        value: {
+          ...created,
+          status: "REJECTED",
+          updatedAt: DECIDED_AT,
+          history: [
+            { type: "CREATED", actor: { id: martaId, name: "Marta Ruiz" }, at: CREATED_AT, reason: null },
+            { type: "REJECTED", actor: { id: anaId, name: "Ana Pons" }, at: DECIDED_AT, reason: "Falta el ticket" },
+          ],
+        },
+      });
+      const stored = await prisma.expense.findUniqueOrThrow({ where: { id: created.id } });
+      expect(stored).toMatchObject({ status: "REJECTED", updatedAt: DECIDED_AT, amountCents: 1250, createdAt: CREATED_AT });
+      await expectStatusMatchesLastEvent(created.id);
+    });
+
+    it("sobre un gasto Aprobado da not-pending; con otra versión, changed; sobre un UUID inexistente, gone; sin cambiar nada", async () => {
+      const approved = await expenses.create(newExpense({ concept: "Taxi" }));
+      await prisma.expense.update({ where: { id: approved.id }, data: { status: "APPROVED" } });
+      await prisma.expenseEvent.create({ data: { expenseId: approved.id, type: "APPROVED", actorId: luisId, at: DECIDED_AT } });
+      const pending = await expenses.create(newExpense({ concept: "Parking" }));
+
+      expect(await expenses.decide(approved.id, approveBy(anaId))).toEqual({ kind: "not-pending" });
+      expect(await expenses.decide(pending.id, approveBy(anaId, { seenUpdatedAt: new Date(CREATED_AT.getTime() + 1) }))).toEqual({
+        kind: "changed",
+      });
+      expect(await expenses.decide(MISSING, approveBy(anaId))).toEqual({ kind: "gone" });
+
+      expect(await prisma.expense.findUniqueOrThrow({ where: { id: approved.id } })).toMatchObject({ status: "APPROVED", updatedAt: CREATED_AT });
+      expect(await prisma.expense.findUniqueOrThrow({ where: { id: pending.id } })).toMatchObject({ status: "PENDING", updatedAt: CREATED_AT });
+      expect(await prisma.expenseEvent.count({ where: { expenseId: approved.id } })).toBe(2);
+      expect(await prisma.expenseEvent.count({ where: { expenseId: pending.id } })).toBe(1);
+    });
+
+    it("dos decisiones simultáneas: una done y otra not-pending, con un único evento de decisión (S-04-G2)", async () => {
+      const created = await expenses.create(newExpense());
+
+      const results = await Promise.all([
+        expenses.decide(created.id, approveBy(anaId)),
+        expenses.decide(created.id, approveBy(luisId, { type: "REJECTED", reason: "Falta el ticket" })),
+      ]);
+
+      expect(results.map((r) => r.kind).sort()).toEqual(["done", "not-pending"]);
+      const winner = results.find((r) => r.kind === "done")!;
+      const events = await eventsOf(created.id);
+      expect(events.map((e) => e.type)).toHaveLength(2);
+      expect(events[1]!.type).toBe(winner.kind === "done" ? winner.value.status : "");
+      await expectStatusMatchesLastEvent(created.id);
+    });
+
+    it("dos aprobaciones simultáneas: una done y otra not-pending, con un único evento APPROVED", async () => {
+      const created = await expenses.create(newExpense());
+
+      const results = await Promise.all([expenses.decide(created.id, approveBy(anaId)), expenses.decide(created.id, approveBy(luisId))]);
+
+      expect(results.map((r) => r.kind).sort()).toEqual(["done", "not-pending"]);
+      const events = await eventsOf(created.id);
+      expect(events.map((e) => e.type)).toEqual(["CREATED", "APPROVED"]);
+      await expectStatusMatchesLastEvent(created.id);
+    });
+
+    it("una decisión y una edición simultáneas: nunca queda Aprobado un gasto con datos posteriores a lo revisado", async () => {
+      const created = await expenses.create(newExpense());
+      const EDITED_AT = new Date("2026-12-09T10:59:00.000Z");
+
+      const [decided, edited] = await Promise.all([
+        expenses.decide(created.id, approveBy(anaId)),
+        expenses.update(created.id, {
+          date: "2026-12-05",
+          amountCents: 12500,
+          category: "MEALS_ALLOWANCE",
+          concept: "Comida en Zaragoza",
+          period: "2026-12",
+          updatedAt: EDITED_AT,
+        }),
+      ]);
+
+      const outcome = [decided.kind, edited.kind];
+      expect([["done", "not-pending"], ["changed", "done"]]).toContainEqual(outcome);
+      const stored = await prisma.expense.findUniqueOrThrow({ where: { id: created.id } });
+      if (decided.kind === "done") {
+        expect(stored).toMatchObject({ status: "APPROVED", amountCents: 1250 });
+      } else {
+        expect(stored).toMatchObject({ status: "PENDING", amountCents: 12500 });
+        expect(await prisma.expenseEvent.count({ where: { expenseId: created.id } })).toBe(1);
+      }
+      await expectStatusMatchesLastEvent(created.id);
     });
   });
 

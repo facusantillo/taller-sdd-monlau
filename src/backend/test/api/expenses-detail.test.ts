@@ -67,6 +67,7 @@ describe("GET /api/v1/expenses/{id}", () => {
         status: "PENDING",
         author: { id: marta.id, name: "Marta Ruiz" },
         createdAt: CREATED_AT,
+        updatedAt: CREATED_AT,
         history: [{ type: "CREATED", actor: { id: marta.id, name: "Marta Ruiz" }, at: CREATED_AT, reason: null }],
       });
     });
@@ -77,8 +78,39 @@ describe("GET /api/v1/expenses/{id}", () => {
       const res = await detail(expense.id, anaToken);
 
       expect(res.status).toBe(200);
-      expect(res.body).toMatchObject({ id: expense.id, author: { id: marta.id, name: "Marta Ruiz" } });
+      expect(res.body).toMatchObject({ id: expense.id, author: { id: marta.id, name: "Marta Ruiz" }, updatedAt: CREATED_AT });
       expect(res.body.history).toHaveLength(1);
+    });
+
+    it("updatedAt tras una edición: el instante de la edición, con el mismo createdAt", async () => {
+      harness.clock.set("2026-12-09T10:15:00.000Z");
+      const edit = await request(harness.app())
+        .put(`/api/v1/expenses/${expense.id}`)
+        .set("Cookie", `session=${martaToken}`)
+        .send({ date: "2026-12-05", amountCents: 1520, category: "MEALS_ALLOWANCE", concept: "Comida en Zaragoza" });
+      expect(edit.status).toBe(200);
+
+      const res = await detail(expense.id);
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ createdAt: CREATED_AT, updatedAt: "2026-12-09T10:15:00.000Z" });
+    });
+
+    it("updatedAt solo en el detalle: ni la lista, ni el alta, ni la edición lo traen", async () => {
+      const as = (req: request.Test) => req.set("Cookie", `session=${martaToken}`);
+      const data = { date: "2026-12-05", amountCents: 990, category: "TRAVEL", concept: "Taxi" };
+
+      const list = await as(request(harness.app()).get("/api/v1/expenses?period=2026-12"));
+      const created = await as(request(harness.app()).post("/api/v1/expenses")).send(data);
+      const edited = await as(request(harness.app()).put(`/api/v1/expenses/${expense.id}`)).send(data);
+
+      expect(list.status).toBe(200);
+      expect(list.body.expenses.length).toBeGreaterThan(0);
+      for (const item of list.body.expenses) expect(item).not.toHaveProperty("updatedAt");
+      expect(created.status).toBe(201);
+      expect(created.body).not.toHaveProperty("updatedAt");
+      expect(edited.status).toBe(200);
+      expect(edited.body).not.toHaveProperty("updatedAt");
     });
 
     it("Historial en orden cronológico", async () => {

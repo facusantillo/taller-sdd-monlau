@@ -1,8 +1,17 @@
 import { useEffect, useState } from "react";
-import { deleteExpense, type ExpenseDetail, getExpense } from "./api/client";
+import {
+  approveExpense,
+  type DecisionResult,
+  deleteExpense,
+  type ExpenseDetail,
+  getExpense,
+  type Role,
+  rejectExpense,
+} from "./api/client";
 import { categoryLabel } from "./categories";
 import { dateLabel, instantLabel, monthLabel } from "./dates";
 import { formatEuros } from "./money";
+import { RejectExpenseForm } from "./RejectExpenseForm";
 import { EVENT_LABELS, statusLabel } from "./statuses";
 
 type Load = { kind: "loading" } | { kind: "ok"; expense: ExpenseDetail } | { kind: "not-found" } | { kind: "failed" };
@@ -12,6 +21,11 @@ export type Message = { tone: "success" | "alert"; text: string };
 
 const DELETE_STALE = "Este gasto ya no está Pendiente: no se puede borrar.";
 const DELETE_FAILED = "No se ha podido borrar el gasto. Inténtalo de nuevo.";
+const APPROVED_NOTICE = "Gasto aprobado.";
+const REJECTED_NOTICE = "Gasto rechazado.";
+const DECISION_TAKEN = "Otra persona ya ha decidido sobre este gasto.";
+const DECISION_CHANGED = "El gasto ha cambiado desde que lo abriste. Revísalo antes de decidir.";
+const DECISION_FAILED = "No se ha podido guardar la decisión. Inténtalo de nuevo.";
 
 /** "el 09/12/2026 a las 10:30", in the browser's own time zone (D-81). */
 function when(iso: string): string {
@@ -36,11 +50,14 @@ function Notice({ message }: { message: Message }) {
  * and its history in the order the API gives it. "Volver a la lista" goes back
  * to the month and filter it was opened from (App keeps them). A PENDING
  * expense of the person of the session offers "Editar" and "Borrar" (D-88);
- * "Borrar" asks for confirmation in the page first.
+ * "Borrar" asks for confirmation in the page first. A PENDING expense of
+ * another person offers a manager "Aprobar", at once, and "Rechazar", with the
+ * reason in the page (D-95), both on the version shown (updatedAt).
  */
 export function ExpenseDetailScreen({
   id,
   viewerId,
+  viewerRole,
   message,
   onBack,
   onLoggedOut,
@@ -50,6 +67,8 @@ export function ExpenseDetailScreen({
   id: string;
   /** The person of the session: only the author edits or deletes (D-13). */
   viewerId: string;
+  /** The role of the person of the session: only a manager decides (D-12). */
+  viewerRole: Role;
   /** A notice from the previous screen, such as "Cambios guardados.". */
   message?: Message | undefined;
   onBack: () => void;
@@ -62,6 +81,11 @@ export function ExpenseDetailScreen({
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [actionAlert, setActionAlert] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState(false);
+  const [deciding, setDeciding] = useState(false);
+  const [decisionNotice, setDecisionNotice] = useState<Message | null>(null);
+  // Once a decision is answered, the notice of the previous screen no longer applies.
+  const [decided, setDecided] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -107,14 +131,63 @@ export function ExpenseDetailScreen({
     }
   };
 
+  /**
+   * Sends a decision and shows what it makes true (D-95). Answers the code the
+   * API gave the reason, if it refused it, for the rejection form.
+   */
+  const decide = async (request: () => Promise<DecisionResult>): Promise<string | undefined> => {
+    if (deciding) return undefined;
+    setDeciding(true);
+    setActionAlert(null);
+    setDecisionNotice(null);
+    const result = await request();
+    setDeciding(false);
+    setDecided(true);
+    switch (result.kind) {
+      case "ok":
+        setRejecting(false);
+        setLoad({ kind: "ok", expense: result.expense });
+        setDecisionNotice({ tone: "success", text: result.expense.status === "APPROVED" ? APPROVED_NOTICE : REJECTED_NOTICE });
+        return undefined;
+      case "invalid": {
+        const reason = result.errors.find((e) => e.field === "reason");
+        if (reason) return reason.code;
+        setActionAlert(DECISION_FAILED);
+        return undefined;
+      }
+      case "invalid-state":
+      case "changed":
+        // Someone got there first (D-36): show what the expense is now.
+        setRejecting(false);
+        setActionAlert(result.kind === "changed" ? DECISION_CHANGED : DECISION_TAKEN);
+        setAttempt((n) => n + 1);
+        return undefined;
+      case "not-found":
+        setLoad({ kind: "not-found" });
+        return undefined;
+      case "unauthenticated":
+        onLoggedOut();
+        return undefined;
+      case "unavailable":
+        setActionAlert(DECISION_FAILED);
+        return undefined;
+    }
+  };
+
   // Only a PENDING expense of the person of the session can change (D-13).
   const correctable =
     load.kind === "ok" && load.expense.status === "PENDING" && load.expense.author.id === viewerId ? load.expense : null;
+  // Only a manager decides, only on a PENDING expense of another person (D-12, D-20).
+  const decidable =
+    load.kind === "ok" && viewerRole === "MANAGER" && load.expense.status === "PENDING" && load.expense.author.id !== viewerId
+      ? load.expense
+      : null;
 
   return (
     <main className="page">
       <h1 className="page__title">Detalle del gasto</h1>
-      {message && load.kind !== "not-found" && <Notice message={message} />}
+      {message && !decided && load.kind !== "not-found" && <Notice message={message} />}
+      {decisionNotice && load.kind !== "not-found" && <Notice message={decisionNotice} />}
       {actionAlert && load.kind !== "not-found" && <Notice message={{ tone: "alert", text: actionAlert }} />}
       {load.kind === "loading" && (
         <p className="status" role="status" aria-live="polite">
@@ -150,7 +223,28 @@ export function ExpenseDetailScreen({
           </button>
         </div>
       )}
+      {decidable !== null && rejecting && (
+        <RejectExpenseForm
+          onConfirm={(reason) => decide(() => rejectExpense(decidable.id, { reason, updatedAt: decidable.updatedAt }))}
+          onCancel={() => setRejecting(false)}
+        />
+      )}
       <div className="page__actions">
+        {decidable !== null && !rejecting && (
+          <>
+            <button
+              className="button"
+              type="button"
+              disabled={deciding}
+              onClick={() => void decide(() => approveExpense(decidable.id, decidable.updatedAt))}
+            >
+              Aprobar
+            </button>
+            <button className="button button--secondary" type="button" disabled={deciding} onClick={() => setRejecting(true)}>
+              Rechazar
+            </button>
+          </>
+        )}
         {correctable !== null && !confirming && (
           <>
             <button className="button" type="button" onClick={() => onEdit(correctable)}>

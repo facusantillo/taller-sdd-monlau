@@ -185,8 +185,10 @@ export interface ExpenseEvent {
   reason: string | null;
 }
 
-/** An expense with its history in chronological order (D-80). */
+/** An expense with its history in chronological order (D-80), and the version it shows (D-94). */
 export interface ExpenseDetail extends Expense {
+  /** The instant of its last edit or decision: sent back, untouched, to decide (D-36). */
+  updatedAt: string;
   history: ExpenseEvent[];
 }
 
@@ -271,4 +273,54 @@ export async function deleteExpense(id: string): Promise<DeleteExpenseResult> {
   if (res?.status === 404) return { kind: "not-found" };
   if (res?.status === 401) return { kind: "unauthenticated" };
   return { kind: "unavailable" };
+}
+
+export type DecisionResult =
+  | { kind: "ok"; expense: ExpenseDetail }
+  | { kind: "invalid"; errors: ExpenseFieldError[] }
+  | { kind: "invalid-state" }
+  | { kind: "changed" }
+  | { kind: "not-found" }
+  | { kind: "unauthenticated" }
+  | { kind: "unavailable" };
+
+/** The code of an error answer, or none if its body cannot be read. */
+async function errorCode(res: Response): Promise<string | undefined> {
+  try {
+    const body = (await res.json()) as { error?: { code?: unknown } };
+    return typeof body.error?.code === "string" ? body.error.code : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * POST /api/v1/expenses/{id}/approve or /reject (RF-06, RF-07, D-94). A 409
+ * is changed if the expense is no longer the version reviewed
+ * (EXPENSE_CHANGED), otherwise invalid-state. A 403 cannot happen from the
+ * interface (it only offers the decisions to a manager on another person's
+ * expense), so it is unavailable, as in D-69 and D-86.
+ */
+async function decide(id: string, action: "approve" | "reject", body: object): Promise<DecisionResult> {
+  const res = await send(`/api/v1/expenses/${encodeURIComponent(id)}/${action}`, {
+    method: "POST",
+    headers: { ...JSON_ACCEPT, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (res?.status === 200) return { kind: "ok", expense: (await res.json()) as ExpenseDetail };
+  if (res?.status === 400) return { kind: "invalid", errors: await fieldErrors(res) };
+  if (res?.status === 409) return (await errorCode(res)) === "EXPENSE_CHANGED" ? { kind: "changed" } : { kind: "invalid-state" };
+  if (res?.status === 404) return { kind: "not-found" };
+  if (res?.status === 401) return { kind: "unauthenticated" };
+  return { kind: "unavailable" };
+}
+
+/** Approves an expense of another person, on the version the detail showed (updatedAt). */
+export function approveExpense(id: string, updatedAt: string): Promise<DecisionResult> {
+  return decide(id, "approve", { updatedAt });
+}
+
+/** Rejects an expense of another person with a reason, on the version the detail showed (updatedAt). */
+export function rejectExpense(id: string, { reason, updatedAt }: { reason: string; updatedAt: string }): Promise<DecisionResult> {
+  return decide(id, "reject", { reason, updatedAt });
 }
