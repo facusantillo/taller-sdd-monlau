@@ -101,6 +101,10 @@ for (const cmd of [
   "rm -fr dist",
   "cat .env",
   "cp .env.example .env",
+  "npx prettier --check src/backend/api/app.ts",
+  "npm test && npx tsc --noEmit",
+  "npm exec prettier -- --check .",
+  "npm x eslint .",
 ]) {
   test(`bash: blocks \`${cmd}\``, () => {
     assert.equal(run("guard-bash.mjs", claude("Bash", { command: cmd })).code, 2);
@@ -114,6 +118,10 @@ for (const cmd of [
   "rm dist/old.js",
   "cat .env.example",
   "openspec archive export-csv",
+  "npx --no-install openspec list",
+  "npx --no-install lefthook run pre-commit",
+  "npx --no skills add mattpocock/skills --skill grill-me",
+  "git log --grep npx",
 ]) {
   test(`bash: allows \`${cmd}\``, () => {
     assert.equal(run("guard-bash.mjs", claude("Bash", { command: cmd })).code, 0);
@@ -144,6 +152,9 @@ for (const cmd of [
   "del /s /q *.js",
   "Get-Content .env",
   "cmd /c type .env",
+  "npx.cmd prettier --write .",
+  'cmd /c "npx prettier --check ."',
+  "npm test; npx vitest",
 ]) {
   test(`powershell/cmd: blocks \`${cmd}\``, () => {
     assert.equal(run("guard-bash.mjs", claude("PowerShell", { command: cmd })).code, 2);
@@ -158,6 +169,8 @@ for (const cmd of [
   "Get-ChildItem -Recurse -Force",
   "Get-Content .env.example",
   "npm start",
+  "npx --no-install openspec validate --all",
+  'cmd /c "npx --no-install openspec list"',
 ]) {
   test(`powershell/cmd: allows \`${cmd}\``, () => {
     assert.equal(run("guard-bash.mjs", claude("PowerShell", { command: cmd })).code, 0);

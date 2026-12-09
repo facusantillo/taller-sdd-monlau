@@ -67,6 +67,19 @@ const RULES = [
     pattern: /(^|[\s"'=/\\])\.env(\.(?!example\b)[\w-]+)?(?=$|[\s"';|&)])/,
     reason: ".env files may contain secrets. Agents never read or write them; ask the person.",
   },
+  {
+    // npx, npx.cmd, npm exec and npm x download a package that is not
+    // installed. Only --no-install (or --no) keeps them to the repository's
+    // pinned copies (FAIL-0001, FAIL-0017).
+    pattern: new RegExp(
+      String.raw`(?:^|[|;&\n(]|["']|\/c)\s*(?:npx(?:\.cmd)?|npm(?:\.cmd)?\s+(?:exec|x))\s` +
+        String.raw`(?!(?:` + SAME + String.raw`\s)?--no(?:-install)?(?=[\s"']|$))`,
+      "i",
+    ),
+    reason:
+      "npx without --no-install can download a tool the repository does not have. Use the npm scripts in AGENTS.md, " +
+      "or npx --no-install for a pinned dependency; if a tool is missing, ask the person.",
+  },
 ];
 
 /** Returns the reason to block, or null to allow. */

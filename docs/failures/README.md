@@ -36,3 +36,6 @@ Cada fallo que se registra termina en algo duradero: un test, un check, un hook 
 | [FAIL-0014](FAIL-0014-extension-como-decision.md) | Una respuesta de la persona se extendió a otro campo, con la etiqueta de su decisión. | «Decidido por la persona» solo si la pregunta nombró ese punto (`rules.proposal`) |
 | [FAIL-0015](FAIL-0015-tarea-que-no-se-cumple-en-su-orden.md) | Tareas cuya comprobación solo se cumplía con una tarea posterior. | Cada comprobación pasa al terminar su tarea, en orden (`rules.tasks`) |
 | [FAIL-0016](FAIL-0016-parar-servidores-era-un-procedimiento.md) | La prevención de FAIL-0011 era un procedimiento manual. | `npm run stop` (`scripts/stop-dev.mjs`) |
+| [FAIL-0017](FAIL-0017-npx-descarga-herramientas.md) | El agente llamó con `npx` a un formateador que el repositorio no tiene. | `guard-bash` bloquea `npx` sin `--no-install` |
+| [FAIL-0018](FAIL-0018-test-sin-mirar-los-vecinos.md) | Tests con *matchers* que el repositorio no instala, y un test roto por las comillas de la shell. | Abrir un test vecino antes de escribir uno; archivos solo con la herramienta de edición (guía de `apply`) |
+| [FAIL-0019](FAIL-0019-corte-y-escenario-provisional.md) | Un change sin camino en la interfaz y un escenario provisional que no se podía retirar. | Orden de changes en `/create-slices`; lo provisional, en un requisito propio (`rules.specs`) |

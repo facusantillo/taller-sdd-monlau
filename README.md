@@ -52,6 +52,8 @@ Por eso los tags van de dos en dos ([ADR-0001](docs/decisions/ADR-0001-versionad
 | `harness-v1.3.0` | Lo que enseñó S-02: de FAIL-0009 a FAIL-0013. Entre ellos, un fallo de la propia `harness-v1.2.0` (dos reglas que OpenSpec ignoraba), y un check que pregunta a OpenSpec si entiende `config.yaml`. |
 | `slice-S-03` | El slice S-03 «Corregir o borrar un gasto Pendiente» cerrado: editar y borrar un gasto Pendiente propio. |
 | `harness-v1.4.0` | Lo que enseñó S-03: de FAIL-0014 a FAIL-0016. Una prevención de v1.3.0 que era un procedimiento manual pasa a ser un comando, `npm run stop`. |
+| `slice-S-04` | El slice S-04 «Aprobar y rechazar gastos» cerrado, el primero repartido en dos changes: decidir sobre un gasto ajeno, y la lista del equipo con el contador de Pendientes. |
+| `harness-v1.5.0` | Lo que enseñó S-04: de FAIL-0017 a FAIL-0019. Un hook bloquea `npx` sin `--no-install`, y hay reglas nuevas para escribir tests, cortar slices en changes y escribir lo provisional en las specs. |
 
 ## Cómo recorrer el repo
 
