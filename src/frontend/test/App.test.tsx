@@ -226,7 +226,8 @@ describe("Cambio de contraseña en la interfaz", () => {
 
     expect(await screen.findByRole("heading", { name: "Hola, Ana López" })).toBeTruthy();
     expect(screen.queryByText(CHANGED)).toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // Only health and me: a manager's home also asks for the count each time it is shown (D-102), which is not the password's API.
+    expect(fetchMock.mock.calls.filter(([url]) => url !== "/api/v1/expenses/pending-count")).toHaveLength(2);
   });
 
   it("Cambio voluntario correcto: vuelve al inicio con el aviso de contraseña cambiada", async () => {

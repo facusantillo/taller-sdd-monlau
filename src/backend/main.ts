@@ -6,6 +6,7 @@ import type { AddressInfo } from "node:net";
 import { createAuthenticate } from "./application/authenticate.js";
 import { createChangePassword } from "./application/change-password.js";
 import { createCheckHealth } from "./application/check-health.js";
+import { createCountPendingForReview } from "./application/count-pending-for-review.js";
 import { createDecideExpense } from "./application/decide-expense.js";
 import { createDeleteExpense } from "./application/delete-expense.js";
 import { createLogin } from "./application/login.js";
@@ -78,6 +79,7 @@ if (!config) {
     deleteExpense: createDeleteExpense({ expenses }),
     // The instant of a decision is the event and the new version of the expense (D-91, D-92).
     decideExpense: createDecideExpense({ expenses, clock }),
+    countPendingForReview: createCountPendingForReview({ expenses }),
     logger: console,
     webDistDir: config.webDistDir,
   });

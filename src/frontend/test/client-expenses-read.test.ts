@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getExpense, listMyExpenses } from "../app/api/client";
+import { getExpense, listExpenses } from "../app/api/client";
 
 // GET /api/v1/expenses and GET /api/v1/expenses/{id} through the only place
 // that calls the API (D-49, D-81).
@@ -29,12 +29,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("listMyExpenses", () => {
-  it("200: ok con los gastos, pidiendo el periodo", async () => {
+describe("listExpenses", () => {
+  it("200: ok con los gastos, pidiendo el periodo (sin scope, la URL de «Mis gastos»)", async () => {
     const fetchMock = vi.fn(async () => jsonResponse(200, { expenses: [EXPENSE] }));
     vi.stubGlobal("fetch", fetchMock);
 
-    expect(await listMyExpenses({ period: "2026-12" })).toEqual({ kind: "ok", expenses: [EXPENSE] });
+    expect(await listExpenses({ period: "2026-12" })).toEqual({ kind: "ok", expenses: [EXPENSE] });
     expect(fetchMock).toHaveBeenCalledWith("/api/v1/expenses?period=2026-12", expect.objectContaining({ method: "GET" }));
   });
 
@@ -42,9 +42,27 @@ describe("listMyExpenses", () => {
     const fetchMock = vi.fn(async () => jsonResponse(200, { expenses: [] }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await listMyExpenses({ period: "2026-11", status: "PENDING" });
+    await listExpenses({ period: "2026-11", status: "PENDING" });
 
     expect(fetchMock).toHaveBeenCalledWith("/api/v1/expenses?period=2026-11&status=PENDING", expect.anything());
+  });
+
+  it("la lista del equipo: scope=all y status=PENDING sin periodo (D-101)", async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(200, { expenses: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await listExpenses({ scope: "all", status: "PENDING" });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/v1/expenses?status=PENDING&scope=all", expect.anything());
+  });
+
+  it("con authorId, lo añade a la consulta después del ámbito", async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(200, { expenses: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await listExpenses({ scope: "all", period: "2026-12", status: "APPROVED", authorId: "u1" });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/v1/expenses?period=2026-12&status=APPROVED&scope=all&authorId=u1", expect.anything());
   });
 
   it("pasa la señal para poder cancelar la petición", async () => {
@@ -52,7 +70,7 @@ describe("listMyExpenses", () => {
     vi.stubGlobal("fetch", fetchMock);
     const controller = new AbortController();
 
-    await listMyExpenses({ period: "2026-12" }, controller.signal);
+    await listExpenses({ period: "2026-12" }, controller.signal);
 
     expect(fetchMock).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ signal: controller.signal }));
   });
@@ -60,7 +78,7 @@ describe("listMyExpenses", () => {
   it("401: unauthenticated", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(401, errorBody("UNAUTHENTICATED"))));
 
-    expect(await listMyExpenses({ period: "2026-12" })).toEqual({ kind: "unauthenticated" });
+    expect(await listExpenses({ period: "2026-12" })).toEqual({ kind: "unauthenticated" });
   });
 
   it.each([
@@ -70,13 +88,13 @@ describe("listMyExpenses", () => {
   ])("%s: unavailable", async (status, code) => {
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(status, errorBody(code))));
 
-    expect(await listMyExpenses({ period: "2026-12" })).toEqual({ kind: "unavailable" });
+    expect(await listExpenses({ period: "2026-12" })).toEqual({ kind: "unavailable" });
   });
 
   it("fallo de red: unavailable", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))));
 
-    expect(await listMyExpenses({ period: "2026-12" })).toEqual({ kind: "unavailable" });
+    expect(await listExpenses({ period: "2026-12" })).toEqual({ kind: "unavailable" });
   });
 });
 

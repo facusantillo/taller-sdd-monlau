@@ -80,15 +80,25 @@ export class PrismaExpenseRepository implements ExpenseRepository {
 
   /**
    * One query with the author's name (D-79). The index (authorId, period)
-   * serves it with and without a period. The id only makes the order total.
+   * serves one author's list, with and without a period; (period, status), the
+   * team's list of a period (D-96). The id only makes the order total.
    */
   async list({ authorId, period, status }: ExpenseListFilter): Promise<Expense[]> {
     const rows = await this.prisma.expense.findMany({
-      where: { authorId, ...(period !== undefined && { period }), ...(status !== undefined && { status }) },
+      where: {
+        ...(authorId !== undefined && { authorId }),
+        ...(period !== undefined && { period }),
+        ...(status !== undefined && { status }),
+      },
       orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "asc" }],
       include: { author: AUTHOR },
     });
     return rows.map(toExpense);
+  }
+
+  /** One COUNT, with no rows read (D-99): PENDING expenses of any period by other authors. */
+  async countPendingExcept(authorId: string): Promise<number> {
+    return this.prisma.expense.count({ where: { status: "PENDING", authorId: { not: authorId } } });
   }
 
   /** One query with the author and each actor's name; the history by instant (D-33, D-79). The id must be a UUID. */

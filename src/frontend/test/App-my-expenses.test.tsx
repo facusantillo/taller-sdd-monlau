@@ -33,6 +33,8 @@ function api({ list = () => jsonResponse(200, { expenses: [EXPENSE] }), detail =
     const key = `${init?.method ?? "GET"} ${path}`;
     if (key === "GET /api/v1/health") return jsonResponse(200, { status: "ok" });
     if (key === "GET /api/v1/me") return jsonResponse(200, PROFILE);
+    // A manager's home asks for the count (D-102); it is not what these tests check.
+    if (key === "GET /api/v1/expenses/pending-count") return jsonResponse(200, { count: 0 });
     if (key.startsWith("GET /api/v1/expenses?")) return list();
     if (key === "GET /api/v1/expenses/e1") return detail();
     throw new Error(`Petición inesperada: ${key}`);
@@ -54,7 +56,11 @@ async function start(fetchMock = api()) {
   const user = userEvent.setup();
   render(<App />);
   await screen.findByRole("heading", { name: "Hola, Ana López" });
-  const requested = () => fetchMock.mock.calls.map(([url]) => url).filter((url) => url.startsWith("/api/v1/expenses"));
+  /** The requests of the list and the detail, without the count that home asks for. */
+  const requested = () =>
+    fetchMock.mock.calls
+      .map(([url]) => url)
+      .filter((url) => url.startsWith("/api/v1/expenses") && url !== "/api/v1/expenses/pending-count");
   /** From home: Mis gastos, Mes anterior (November) and the filter Pendientes. */
   const goToNovemberPending = async () => {
     await user.click(screen.getByRole("button", { name: "Mis gastos" }));

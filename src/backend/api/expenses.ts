@@ -1,9 +1,10 @@
 import { type RequestHandler, type Response, Router } from "express";
 import { z } from "zod";
+import type { CountPendingForReview } from "../application/count-pending-for-review.js";
 import type { DecideExpense, Decision } from "../application/decide-expense.js";
 import type { DeleteExpense } from "../application/delete-expense.js";
 import type { GetExpense } from "../application/get-expense.js";
-import type { ListExpenses } from "../application/list-expenses.js";
+import type { ListExpenses, ListScope } from "../application/list-expenses.js";
 import type { RegisterExpense } from "../application/register-expense.js";
 import type { UpdateExpense } from "../application/update-expense.js";
 import { isYearMonth } from "../domain/calendar.js";
@@ -69,23 +70,28 @@ export function toExpenseResponse(expense: Expense) {
  * The query of the list (D-77). period is required unless status is PENDING
  * (every pending expense, of any period); parseBody turns an absent period
  * into REQUIRED and a malformed one into INVALID. A repeated key arrives as an
- * array, which is not text: INVALID.
+ * array, which is not text: INVALID. authorId is the id of a person, a UUID,
+ * and only goes with the team's list: with scope=mine it is INVALID (D-98).
  */
 const listQuery = z
   .object({
     period: z.string().refine(isYearMonth).optional(),
     status: z.enum(["PENDING", "APPROVED", "REJECTED"]).optional(),
     scope: z.enum(["mine", "all"]).optional(),
-    authorId: z.string().optional(),
+    authorId: z.uuid().optional(),
   })
   .superRefine((query, ctx) => {
     if (query.period === undefined && query.status !== "PENDING") {
       ctx.addIssue({ code: "custom", path: ["period"], message: "period is required unless status is PENDING" });
     }
+    if (query.authorId !== undefined && query.scope === "mine") {
+      ctx.addIssue({ code: "custom", path: ["authorId"], message: "authorId does not go with scope=mine" });
+    }
   });
 
-// status and scope are optional, so they never give REQUIRED: their REQUIRED
-// text only repeats INVALID, because FieldMessages asks for both.
+// status, scope and authorId are optional, so they never give REQUIRED: their
+// REQUIRED text only repeats INVALID, because FieldMessages asks for both.
+const AUTHOR_ID_INVALID = "authorId debe ser el id de una persona y no se combina con scope=mine.";
 const LIST_QUERY_MESSAGES = {
   period: { REQUIRED: "Indica el periodo con la forma AAAA-MM.", INVALID: "El periodo debe ser un mes con la forma AAAA-MM." },
   status: {
@@ -93,6 +99,7 @@ const LIST_QUERY_MESSAGES = {
     INVALID: "El estado debe ser PENDING, APPROVED o REJECTED.",
   },
   scope: { REQUIRED: "El ámbito debe ser mine o all.", INVALID: "El ámbito debe ser mine o all." },
+  authorId: { REQUIRED: AUTHOR_ID_INVALID, INVALID: AUTHOR_ID_INVALID },
 };
 
 /**
@@ -167,6 +174,7 @@ export interface ExpensesRouterDependencies {
   updateExpense: UpdateExpense;
   deleteExpense: DeleteExpense;
   decideExpense: DecideExpense;
+  countPendingForReview: CountPendingForReview;
   /** The default instance: a temporary password gets 403 PASSWORD_CHANGE_REQUIRED (D-65). */
   requireSession: RequestHandler;
 }
@@ -175,8 +183,9 @@ export interface ExpensesRouterDependencies {
  * The expenses of the team, for any person with a session (D-65):
  * - POST /api/v1/expenses records an expense of one's own (RF-01 to RF-03);
  *   the author is always the person of the session.
- * - GET /api/v1/expenses lists one's own expenses (RF-10, D-77, D-78): first
- *   the shape of the query (400), then the scope permission (403).
+ * - GET /api/v1/expenses lists one's own expenses (RF-10, D-77, D-78) or,
+ *   for a manager, the team's, or one person's with authorId (RF-11, D-97,
+ *   D-98): first the shape of the query (400), then the scope permission (403).
  * - GET /api/v1/expenses/{id} shows an expense with its history to its author
  *   and to any manager (RF-09); for anyone else it does not exist (RF-12).
  * - PUT /api/v1/expenses/{id} edits a PENDING expense of one's own (RF-04,
@@ -188,6 +197,8 @@ export interface ExpensesRouterDependencies {
  *   PENDING expense of another person (RF-06, RF-07, D-93): first the role
  *   (403 FORBIDDEN), a malformed id (404) and the body (400), then the
  *   expense (404, 403 OWN_EXPENSE, 409 INVALID_STATE, 409 EXPENSE_CHANGED).
+ * - GET /api/v1/expenses/pending-count: how many PENDING expenses of other
+ *   people wait for the manager (RF-11, D-99, D-100); 403 FORBIDDEN to a member.
  */
 export function expensesRouter({
   registerExpense,
@@ -196,6 +207,7 @@ export function expensesRouter({
   updateExpense,
   deleteExpense,
   decideExpense,
+  countPendingForReview,
   requireSession,
 }: ExpensesRouterDependencies): Router {
   const router = Router();
@@ -207,14 +219,29 @@ export function expensesRouter({
       return;
     }
 
-    const { period, status, scope = "mine", authorId } = query.data;
-    const result = await listExpenses({ viewer: viewerOf(res), scope, authorId, period, status });
+    // authorId without scope asks for the team's list, of that person (D-98).
+    const { period, status, scope = query.data.authorId === undefined ? "mine" : "all", authorId } = query.data;
+    const whose: ListScope = scope === "mine" ? { scope } : { scope, authorId };
+    const result = await listExpenses({ viewer: viewerOf(res), ...whose, period, status });
     switch (result.kind) {
       case "ok":
         res.json({ expenses: result.expenses.map(toExpenseResponse) });
         return;
       case "forbidden":
         sendError(res, 403, "FORBIDDEN", "No tienes permiso para ver los gastos de otras personas.");
+        return;
+    }
+  });
+
+  // Before /expenses/:id, or pending-count would be taken for an id (D-100).
+  router.get("/expenses/pending-count", requireSession, requireManager, async (_req, res) => {
+    const result = await countPendingForReview({ viewer: viewerOf(res) });
+    switch (result.kind) {
+      case "ok":
+        res.json({ count: result.count });
+        return;
+      case "forbidden":
+        sendManagersOnly(res);
         return;
     }
   });

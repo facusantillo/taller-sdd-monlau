@@ -4,7 +4,8 @@ import type { Account } from "../../domain/accounts.js";
 import { CURRENT_PASSWORD, OTHER_PASSWORD_1, OTHER_PASSWORD_2, TEMPORARY_PASSWORD_1 } from "../support/passwords.js";
 import { authHarness, sessionCookie } from "./auth-support.js";
 
-// GET /api/v1/expenses (RF-10, D-77, D-78): the list of one's own expenses.
+// GET /api/v1/expenses (RF-10, RF-11, D-77, D-78, D-97, D-98): the list of
+// one's own expenses, and the team's list for managers.
 
 const errorBody = (code: string, details: unknown[] = []) => ({
   error: { code, message: expect.any(String), details },
@@ -16,6 +17,8 @@ const PERIOD_REQUIRED = fieldError("period", "REQUIRED", "Indica el periodo con 
 const PERIOD_INVALID = fieldError("period", "INVALID", "El periodo debe ser un mes con la forma AAAA-MM.");
 const STATUS_INVALID = fieldError("status", "INVALID", "El estado debe ser PENDING, APPROVED o REJECTED.");
 const SCOPE_INVALID = fieldError("scope", "INVALID", "El ámbito debe ser mine o all.");
+const AUTHOR_INVALID = fieldError("authorId", "INVALID", "authorId debe ser el id de una persona y no se combina con scope=mine.");
+const NO_ACCOUNT = "00000000-0000-4000-8000-000000000000";
 
 describe("GET /api/v1/expenses", () => {
   let harness: Awaited<ReturnType<typeof authHarness>>;
@@ -160,9 +163,103 @@ describe("GET /api/v1/expenses", () => {
     it("Varios campos a la vez, en el orden period, status, scope", async () => {
       await expectValidation("?period=2026-13&status=DRAFT&scope=team", [PERIOD_INVALID, STATUS_INVALID, SCOPE_INVALID]);
     });
+
+    it("authorId que no es un UUID", async () => {
+      const res = await list("?period=2026-12&scope=all&authorId=abc", anaToken);
+
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual(errorBody("VALIDATION_ERROR", [AUTHOR_INVALID]));
+    });
+
+    it("authorId con scope=mine", async () => {
+      const res = await list(`?period=2026-12&scope=mine&authorId=${marta.id}`, anaToken);
+
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual(errorBody("VALIDATION_ERROR", [AUTHOR_INVALID]));
+    });
+
+    it("La forma va antes que el rol: un miembro con authorId=abc recibe 400, no 403", async () => {
+      await expectValidation("?period=2026-12&authorId=abc", [AUTHOR_INVALID]);
+    });
   });
 
-  describe("Permisos de la lista de gastos", () => {
+  describe("Lista de todos los gastos para responsables", () => {
+    it("Todos los gastos de un periodo: los del equipo y los suyos, en orden y con su autor", async () => {
+      harness.store.addExpense({ authorId: marta.id, date: "2026-12-05", concept: "De Marta" });
+      harness.store.addExpense({ authorId: luis.id, date: "2026-12-08", concept: "De Luis" });
+      harness.store.addExpense({ authorId: ana.id, date: "2026-12-03", concept: "De Ana" });
+      harness.store.addExpense({ authorId: marta.id, date: "2026-11-20", concept: "Noviembre", period: "2026-11" });
+
+      const res = await list("?period=2026-12&scope=all", anaToken);
+
+      expect(res.status).toBe(200);
+      expect(res.body.expenses.map((e: { concept: string; author: { name: string } }) => [e.concept, e.author.name])).toEqual([
+        ["De Luis", "Luis Gil"],
+        ["De Marta", "Marta Ruiz"],
+        ["De Ana", "Ana Pons"],
+      ]);
+    });
+
+    it("Todos los gastos filtrados por estado", async () => {
+      harness.store.addExpense({ authorId: marta.id, concept: "Pendiente", status: "PENDING" });
+      harness.store.addExpense({ authorId: marta.id, concept: "Aprobado", status: "APPROVED" });
+      harness.store.addExpense({ authorId: luis.id, concept: "Rechazado", status: "REJECTED" });
+
+      expect(await conceptsOf("?period=2026-12&scope=all&status=REJECTED", anaToken)).toEqual(["Rechazado"]);
+    });
+
+    it("Todos los Pendientes del equipo sin periodo, también los del responsable", async () => {
+      harness.store.addExpense({ authorId: marta.id, concept: "Marta nov", period: "2026-11", date: "2026-11-10" });
+      harness.store.addExpense({ authorId: marta.id, concept: "Marta aprobado", status: "APPROVED" });
+      harness.store.addExpense({ authorId: luis.id, concept: "Luis dic", date: "2026-12-04" });
+      harness.store.addExpense({ authorId: ana.id, concept: "Ana dic", date: "2026-12-02" });
+
+      expect(await conceptsOf("?status=PENDING&scope=all", anaToken)).toEqual(["Luis dic", "Ana dic", "Marta nov"]);
+    });
+
+    it("Periodo sin gastos en el equipo: 200 { expenses: [] }", async () => {
+      const res = await list("?period=2026-10&scope=all", anaToken);
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ expenses: [] });
+    });
+  });
+
+  describe("Filtrar la lista del equipo por persona", () => {
+    beforeEach(() => {
+      harness.store.addExpense({ authorId: marta.id, concept: "Marta uno", date: "2026-12-05" });
+      harness.store.addExpense({ authorId: marta.id, concept: "Marta dos", date: "2026-12-04" });
+      harness.store.addExpense({ authorId: luis.id, concept: "De Luis" });
+      harness.store.addExpense({ authorId: ana.id, concept: "De Ana" });
+    });
+
+    it("Los gastos de Marta", async () => {
+      expect(await conceptsOf(`?period=2026-12&scope=all&authorId=${marta.id}`, anaToken)).toEqual(["Marta uno", "Marta dos"]);
+    });
+
+    it("authorId sin scope: lo mismo que con scope=all", async () => {
+      expect(await conceptsOf(`?period=2026-12&authorId=${marta.id}`, anaToken)).toEqual(["Marta uno", "Marta dos"]);
+    });
+
+    it("Un responsable se filtra a sí mismo", async () => {
+      expect(await conceptsOf(`?period=2026-12&scope=all&authorId=${ana.id}`, anaToken)).toEqual(["De Ana"]);
+    });
+
+    it("Pendientes de una persona sin periodo", async () => {
+      harness.store.addExpense({ authorId: marta.id, concept: "Marta nov", period: "2026-11", date: "2026-11-10" });
+
+      expect(await conceptsOf(`?status=PENDING&authorId=${marta.id}`, anaToken)).toEqual(["Marta uno", "Marta dos", "Marta nov"]);
+    });
+
+    it("authorId que no es de ninguna cuenta: 200 { expenses: [] }", async () => {
+      const res = await list(`?period=2026-12&scope=all&authorId=${NO_ACCOUNT}`, anaToken);
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ expenses: [] });
+    });
+  });
+
+  describe("Permisos de la lista propia y la del equipo", () => {
     it("Sin sesión: 401 UNAUTHENTICATED", async () => {
       const res = await list("?period=2026-12", null);
 
@@ -185,14 +282,19 @@ describe("GET /api/v1/expenses", () => {
       await expectForbidden("?period=2026-12&scope=all", martaToken);
     });
 
-    it("Un miembro pide los gastos de otra persona: 403 FORBIDDEN", async () => {
+    it("Un miembro pide los gastos de otra persona, o los suyos con authorId: 403 FORBIDDEN", async () => {
       harness.store.addExpense({ authorId: luis.id, concept: "De Luis" });
+      harness.store.addExpense({ authorId: marta.id, concept: "De Marta" });
       await expectForbidden(`?period=2026-12&authorId=${luis.id}`, martaToken);
+      await expectForbidden(`?period=2026-12&authorId=${marta.id}`, martaToken);
     });
 
-    it("Un responsable pide todos los gastos antes de tener su lista: 403 FORBIDDEN", async () => {
-      await expectForbidden("?period=2026-12&scope=all", anaToken);
-      await expectForbidden(`?period=2026-12&authorId=${marta.id}`, anaToken);
+    it("Un responsable pide todos los gastos: 200 con la lista del equipo, y con authorId solo los de esa persona", async () => {
+      harness.store.addExpense({ authorId: luis.id, concept: "De Luis" });
+      harness.store.addExpense({ authorId: marta.id, concept: "De Marta" });
+
+      expect(await conceptsOf("?period=2026-12&scope=all", anaToken)).toEqual(expect.arrayContaining(["De Luis", "De Marta"]));
+      expect(await conceptsOf(`?period=2026-12&authorId=${marta.id}`, anaToken)).toEqual(["De Marta"]);
     });
   });
 });

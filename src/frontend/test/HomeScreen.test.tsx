@@ -18,6 +18,19 @@ const CHANGED = "Tu contraseña se ha cambiado.";
 function emptyResponse(status: number): Response {
   return new Response(null, { status });
 }
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+}
+const COUNT_URL = "/api/v1/expenses/pending-count";
+/**
+ * A manager's home asks for the count when it mounts (D-102): this fetch
+ * answers it with { count: 0 } and passes every other request to the given one,
+ * so the logout tests check only the logout.
+ */
+function withCount(other: (url: string) => Promise<Response>, count: () => Promise<Response> = async () => jsonResponse(200, { count: 0 })) {
+  return vi.fn(async (url: string) => (url === COUNT_URL ? count() : other(url)));
+}
+const countCalls = (fetchMock: ReturnType<typeof vi.fn>) => fetchMock.mock.calls.filter(([url]) => url === COUNT_URL);
 
 afterEach(() => {
   cleanup();
@@ -30,6 +43,7 @@ function setup(profile: Profile, fetchMock: ReturnType<typeof vi.fn> = vi.fn(), 
   const onChangePassword = vi.fn();
   const onNewExpense = vi.fn();
   const onMyExpenses = vi.fn();
+  const onTeamExpenses = vi.fn();
   const user = userEvent.setup();
   render(
     <HomeScreen
@@ -38,15 +52,16 @@ function setup(profile: Profile, fetchMock: ReturnType<typeof vi.fn> = vi.fn(), 
       onChangePassword={onChangePassword}
       onNewExpense={onNewExpense}
       onMyExpenses={onMyExpenses}
+      onTeamExpenses={onTeamExpenses}
       notice={notice}
     />,
   );
-  return { onLoggedOut, onChangePassword, onNewExpense, onMyExpenses, user, fetchMock };
+  return { onLoggedOut, onChangePassword, onNewExpense, onMyExpenses, onTeamExpenses, user, fetchMock };
 }
 
 describe("Pantalla de inicio", () => {
   it("saluda por el nombre y muestra el rol de responsable", () => {
-    setup(MANAGER);
+    setup(MANAGER, withCount(async () => emptyResponse(204)));
 
     expect(screen.getByRole("heading", { name: "Hola, Ana López" })).toBeTruthy();
     expect(screen.getByText("Responsable")).toBeTruthy();
@@ -90,7 +105,7 @@ describe("Pantalla de inicio", () => {
   });
 
   it("Cerrar sesión: con 204 vuelve a la pantalla de acceso", async () => {
-    const { user, onLoggedOut, fetchMock } = setup(MANAGER, vi.fn(async () => emptyResponse(204)));
+    const { user, onLoggedOut, fetchMock } = setup(MANAGER, withCount(async () => emptyResponse(204)));
 
     await user.click(screen.getByRole("button", { name: "Cerrar sesión" }));
 
@@ -101,7 +116,7 @@ describe("Pantalla de inicio", () => {
   it("La sesión ya había caducado: con 401 vuelve igualmente a la pantalla de acceso", async () => {
     const { user, onLoggedOut } = setup(
       MANAGER,
-      vi.fn(async () =>
+      withCount(async () =>
         new Response(JSON.stringify({ error: { code: "UNAUTHENTICATED", message: "x", details: [] } }), { status: 401 }),
       ),
     );
@@ -114,7 +129,7 @@ describe("Pantalla de inicio", () => {
   it("si el servicio no responde al cerrar sesión, lo dice y sigue en la pantalla de inicio", async () => {
     const { user, onLoggedOut } = setup(
       MANAGER,
-      vi.fn(async () => {
+      withCount(async () => {
         throw new TypeError("Failed to fetch");
       }),
     );
@@ -143,5 +158,68 @@ describe("Pantalla de inicio", () => {
 
     expect(onMyExpenses).toHaveBeenCalledTimes(1);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("Contador de gastos por decidir en el inicio", () => {
+  it.each([
+    [3, "3 gastos esperan tu decisión."],
+    [1, "1 gasto espera tu decisión."],
+    [0, "Ningún gasto espera tu decisión."],
+  ])("con count %s muestra «%s» y el botón «Gastos del equipo»", async (count, text) => {
+    const { fetchMock } = setup(MANAGER, withCount(async () => emptyResponse(204), async () => jsonResponse(200, { count })));
+
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Gastos del equipo" })).toBeTruthy();
+    expect(countCalls(fetchMock)).toEqual([[COUNT_URL, expect.objectContaining({ method: "GET" })]]);
+  });
+
+  it("Abrir los Pendientes desde el inicio: el botón avisa a App", async () => {
+    const { user, onTeamExpenses } = setup(MANAGER, withCount(async () => emptyResponse(204)));
+
+    await user.click(screen.getByRole("button", { name: "Gastos del equipo" }));
+
+    expect(onTeamExpenses).toHaveBeenCalledTimes(1);
+  });
+
+  it("mientras carga, no hay texto de contador y sí el botón", () => {
+    setup(MANAGER, withCount(async () => emptyResponse(204), () => new Promise<Response>(() => {})));
+
+    expect(screen.queryByText(/espera/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Gastos del equipo" })).toBeTruthy();
+  });
+
+  it("La sesión había caducado: con 401 vuelve a la pantalla de acceso", async () => {
+    const { onLoggedOut } = setup(
+      MANAGER,
+      withCount(async () => emptyResponse(204), async () => jsonResponse(401, { error: { code: "UNAUTHENTICATED", message: "x", details: [] } })),
+    );
+
+    await vi.waitFor(() => expect(onLoggedOut).toHaveBeenCalledTimes(1));
+  });
+
+  it.each([
+    ["un 500", async () => jsonResponse(500, { error: { code: "INTERNAL_ERROR", message: "x", details: [] } })],
+    ["un 403", async () => jsonResponse(403, { error: { code: "FORBIDDEN", message: "x", details: [] } })],
+    [
+      "un fallo de red",
+      async (): Promise<Response> => {
+        throw new TypeError("Failed to fetch");
+      },
+    ],
+  ])("Servicio no disponible: con %s lo dice y mantiene el botón", async (_what, count) => {
+    const { onLoggedOut } = setup(MANAGER, withCount(async () => emptyResponse(204), count));
+
+    expect(await screen.findByText("No se ha podido saber cuántos gastos esperan tu decisión.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Gastos del equipo" })).toBeTruthy();
+    expect(onLoggedOut).not.toHaveBeenCalled();
+  });
+
+  it("Un miembro en el inicio: no pide el recuento ni muestra el contador ni el botón", () => {
+    const { fetchMock } = setup(MEMBER);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByText(/espera/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Gastos del equipo" })).toBeNull();
   });
 });
