@@ -107,6 +107,8 @@ export interface ExpenseEvent {
 
 /** An expense with its whole history. */
 export interface ExpenseDetail extends Expense {
+  /** The instant of its last edit or decision; on record, its createdAt (D-89). The version a manager reviews (D-36). */
+  updatedAt: Date;
   /** In chronological order (D-33). */
   history: ExpenseEvent[];
 }
@@ -139,7 +141,31 @@ export interface ExpenseRepository {
   update(id: string, change: ExpenseChange): Promise<ConditionalWrite<Expense>>;
   /** Deletes the expense and its whole history only if it is still PENDING, in one atomic write (D-34, D-36, D-83). */
   delete(id: string): Promise<ConditionalWrite<void>>;
+  /**
+   * In one transaction, only if the expense is still PENDING and its updatedAt
+   * is still seenUpdatedAt: sets its status and updatedAt and adds the event
+   * (D-33, D-36, D-91). Returns the expense with its history.
+   */
+  decide(id: string, decision: ExpenseDecision): Promise<DecisionWrite>;
 }
+
+/** A manager's decision on an expense (D-91). */
+export interface ExpenseDecision {
+  type: "APPROVED" | "REJECTED";
+  actorId: string;
+  /** The instant of the decision: the event's at and the expense's new updatedAt. */
+  at: Date;
+  /** Trimmed; only REJECTED carries one. */
+  reason: string | null;
+  /** The version the manager reviewed (D-36). */
+  seenUpdatedAt: Date;
+}
+
+/**
+ * The outcome of a decision write (D-91): the conditional write of D-83, plus
+ * changed: the expense is still PENDING but no longer the version reviewed.
+ */
+export type DecisionWrite = ConditionalWrite<ExpenseDetail> | { kind: "changed" };
 
 /** The new data of an edited expense, with its recalculated period and the instant of the edit. */
 export interface ExpenseChange extends ExpenseData {
@@ -175,4 +201,37 @@ export function checkCorrection(
   if (expense.author.id !== actor.id) return "not-author";
   if (expense.status !== "PENDING") return "not-pending";
   return "allowed";
+}
+
+/** RF-07: the longest reason of a rejection, after trimming. */
+export const REASON_MAX_LENGTH = 500;
+
+export type DecisionCheck = "allowed" | "forbidden" | "own-expense" | "not-pending" | "changed";
+
+/**
+ * D-12, D-20, D-36, D-89: who may approve or reject an expense, in which state
+ * and on which version. Only a manager decides, never on their own expense,
+ * only on a PENDING one, and only on the version they reviewed
+ * (seenUpdatedAt, compared to the millisecond). In that order.
+ */
+export function checkDecision(
+  expense: Pick<ExpenseDetail, "author" | "status" | "updatedAt">,
+  actor: { id: string; role: Role },
+  seenUpdatedAt: Date,
+): DecisionCheck {
+  if (actor.role !== "MANAGER") return "forbidden";
+  if (expense.author.id === actor.id) return "own-expense";
+  if (expense.status !== "PENDING") return "not-pending";
+  if (expense.updatedAt.getTime() !== seenUpdatedAt.getTime()) return "changed";
+  return "allowed";
+}
+
+export type ReasonCheck = { ok: true; value: string } | { ok: false; code: "REQUIRED" | "REASON_LENGTH" };
+
+/** RF-07: the reason, trimmed, from 1 to 500 characters (the same pattern as the concept, D-71). */
+export function checkReason(reason: string): ReasonCheck {
+  const value = reason.trim();
+  if (value.length === 0) return { ok: false, code: "REQUIRED" };
+  if (value.length > REASON_MAX_LENGTH) return { ok: false, code: "REASON_LENGTH" };
+  return { ok: true, value };
 }

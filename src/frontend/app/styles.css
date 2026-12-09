@@ -347,3 +347,15 @@ input[type="date"].field__input {
 .button--danger {
   background: #cf222e;
 }
+
+/* The reason of a rejection, in the detail itself (D-95): the form fits the width, like the delete confirmation. */
+.reject {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #cf222e;
+  border-radius: 0.5rem;
+  background: #ffffff;
+}
+.reject__reason {
+  resize: vertical;
+}

@@ -6,6 +6,7 @@ import type { AddressInfo } from "node:net";
 import { createAuthenticate } from "./application/authenticate.js";
 import { createChangePassword } from "./application/change-password.js";
 import { createCheckHealth } from "./application/check-health.js";
+import { createDecideExpense } from "./application/decide-expense.js";
 import { createDeleteExpense } from "./application/delete-expense.js";
 import { createLogin } from "./application/login.js";
 import { createLogout } from "./application/logout.js";
@@ -75,6 +76,8 @@ if (!config) {
     // The same periods, clock and time zone as the record: an edit counts from its own day (D-11).
     updateExpense: createUpdateExpense({ expenses, periods, clock, timeZone: config.timezone }),
     deleteExpense: createDeleteExpense({ expenses }),
+    // The instant of a decision is the event and the new version of the expense (D-91, D-92).
+    decideExpense: createDecideExpense({ expenses, clock }),
     logger: console,
     webDistDir: config.webDistDir,
   });

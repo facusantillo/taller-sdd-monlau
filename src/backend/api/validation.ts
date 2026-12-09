@@ -11,9 +11,10 @@ export interface FieldError {
    * REQUIRED: missing or empty. INVALID: wrong type, length or format.
    * TOO_SHORT and SAME_AS_CURRENT: only for newPassword, from the password
    * policy (D-40, D-66). The codes of ExpenseViolation: only for the fields
-   * of an expense, from its rules (D-71).
+   * of an expense, from its rules (D-71). REASON_LENGTH: only for the reason
+   * of a rejection (D-89).
    */
-  code: "REQUIRED" | "INVALID" | NewPasswordViolation | ExpenseViolation["code"];
+  code: "REQUIRED" | "INVALID" | NewPasswordViolation | ExpenseViolation["code"] | "REASON_LENGTH";
   message: string;
 }
 

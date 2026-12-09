@@ -17,7 +17,9 @@ export type ErrorCode =
   | "FORBIDDEN"
   | "INVALID_CURRENT_PASSWORD"
   | "NOT_AUTHOR"
-  | "INVALID_STATE";
+  | "INVALID_STATE"
+  | "OWN_EXPENSE"
+  | "EXPENSE_CHANGED";
 
 export interface ErrorBody {
   error: { code: ErrorCode; message: string; details: unknown[] };

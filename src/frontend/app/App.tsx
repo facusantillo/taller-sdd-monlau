@@ -132,6 +132,7 @@ export function App() {
           // Coming back from the form mounts it again, so it asks for the detail again (D-88).
           id={state.id}
           viewerId={profile.id}
+          viewerRole={profile.role}
           message={state.message}
           onBack={() => setState({ screen: "my-expenses", profile, place })}
           onLoggedOut={() => setState({ screen: "login" })}

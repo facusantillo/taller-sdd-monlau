@@ -1,5 +1,6 @@
 import { type RequestHandler, type Response, Router } from "express";
 import { z } from "zod";
+import type { DecideExpense, Decision } from "../application/decide-expense.js";
 import type { DeleteExpense } from "../application/delete-expense.js";
 import type { GetExpense } from "../application/get-expense.js";
 import type { ListExpenses } from "../application/list-expenses.js";
@@ -8,8 +9,9 @@ import type { UpdateExpense } from "../application/update-expense.js";
 import { isYearMonth } from "../domain/calendar.js";
 import type { Expense, ExpenseDetail, ExpenseViolation } from "../domain/expenses.js";
 import { sendError } from "./errors.js";
+import { requireManager, sendManagersOnly } from "./require-manager.js";
 import { currentSession } from "./require-session.js";
-import { type FieldError, parseBody, sendValidationError } from "./validation.js";
+import { type FieldError, type ParsedBody, parseBody, sendValidationError } from "./validation.js";
 
 /**
  * Validation of an expense in two steps (D-71). Here, only the shape: each
@@ -93,10 +95,15 @@ const LIST_QUERY_MESSAGES = {
   scope: { REQUIRED: "El ámbito debe ser mine o all.", INVALID: "El ámbito debe ser mine o all." },
 };
 
-/** The detail of an expense (D-80): its shape in every answer, plus its history in chronological order. */
+/**
+ * The detail of an expense (D-80, D-93): its shape in every answer, plus its
+ * updatedAt (the version a manager reviews, D-36) and its history in
+ * chronological order.
+ */
 export function toExpenseDetailResponse(expense: ExpenseDetail) {
   return {
     ...toExpenseResponse(expense),
+    updatedAt: expense.updatedAt.toISOString(),
     history: expense.history.map(({ type, actor, at, reason }) => ({ type, actor, at: at.toISOString(), reason })),
   };
 }
@@ -112,12 +119,54 @@ function viewerOf(res: Response) {
 
 const sendExpenseNotFound = (res: Response) => sendError(res, 404, "NOT_FOUND", "El gasto no existe.");
 
+/**
+ * The body of a decision (D-93): the updatedAt of the detail reviewed, an ISO
+ * 8601 instant with its offset (a bare date or a number is INVALID); to
+ * reject, also the reason, whose rules the domain checks (D-89). Unknown keys
+ * are dropped.
+ */
+const decisionBody = z.object({ updatedAt: z.iso.datetime({ offset: true }) });
+const rejectBody = decisionBody.extend({ reason: z.string().min(1) });
+
+const UPDATED_AT_MESSAGES = {
+  REQUIRED: "Indica el updatedAt del gasto que has revisado.",
+  INVALID: "updatedAt debe ser un instante ISO 8601.",
+};
+const REASON_MESSAGES = {
+  REQUIRED: "Escribe el motivo del rechazo.",
+  INVALID: "El motivo debe ser un texto.",
+  REASON_LENGTH: "El motivo no puede tener más de 500 caracteres.",
+};
+// The order of the details: reason, then updatedAt.
+const APPROVE_MESSAGES = { updatedAt: UPDATED_AT_MESSAGES };
+const REJECT_MESSAGES = { reason: { REQUIRED: REASON_MESSAGES.REQUIRED, INVALID: REASON_MESSAGES.INVALID }, updatedAt: UPDATED_AT_MESSAGES };
+
+/** The texts of each decision, by action (D-93). */
+const DECISION_TEXTS = {
+  approve: { ownExpense: "No puedes aprobar un gasto tuyo.", invalidState: "Solo se puede aprobar un gasto Pendiente." },
+  reject: { ownExpense: "No puedes rechazar un gasto tuyo.", invalidState: "Solo se puede rechazar un gasto Pendiente." },
+} as const;
+const EXPENSE_CHANGED_MESSAGE = "El gasto ha cambiado desde que lo revisaste. Vuelve a abrirlo antes de decidir.";
+
+/** The body of a decision, checked by its shape (D-93): what is decided and the version reviewed. */
+function parseDecision(action: "approve" | "reject", body: unknown): ParsedBody<{ decision: Decision; seenUpdatedAt: Date }> {
+  if (action === "approve") {
+    const parsed = parseBody(decisionBody, body, APPROVE_MESSAGES);
+    return parsed.ok ? { ok: true, data: { decision: { kind: "approve" }, seenUpdatedAt: new Date(parsed.data.updatedAt) } } : parsed;
+  }
+  const parsed = parseBody(rejectBody, body, REJECT_MESSAGES);
+  return parsed.ok
+    ? { ok: true, data: { decision: { kind: "reject", reason: parsed.data.reason }, seenUpdatedAt: new Date(parsed.data.updatedAt) } }
+    : parsed;
+}
+
 export interface ExpensesRouterDependencies {
   registerExpense: RegisterExpense;
   listExpenses: ListExpenses;
   getExpense: GetExpense;
   updateExpense: UpdateExpense;
   deleteExpense: DeleteExpense;
+  decideExpense: DecideExpense;
   /** The default instance: a temporary password gets 403 PASSWORD_CHANGE_REQUIRED (D-65). */
   requireSession: RequestHandler;
 }
@@ -135,6 +184,10 @@ export interface ExpensesRouterDependencies {
  *   who may and in which state (404, 403, 409), then the rules (400).
  * - DELETE /api/v1/expenses/{id} deletes a PENDING expense of one's own with
  *   its history (RF-05, D-34, D-85), with the same 404, 403 and 409.
+ * - POST /api/v1/expenses/{id}/approve and /reject: a manager decides on a
+ *   PENDING expense of another person (RF-06, RF-07, D-93): first the role
+ *   (403 FORBIDDEN), a malformed id (404) and the body (400), then the
+ *   expense (404, 403 OWN_EXPENSE, 409 INVALID_STATE, 409 EXPENSE_CHANGED).
  */
 export function expensesRouter({
   registerExpense,
@@ -142,6 +195,7 @@ export function expensesRouter({
   getExpense,
   updateExpense,
   deleteExpense,
+  decideExpense,
   requireSession,
 }: ExpensesRouterDependencies): Router {
   const router = Router();
@@ -257,6 +311,50 @@ export function expensesRouter({
         return;
     }
   });
+
+  for (const action of ["approve", "reject"] as const) {
+    router.post(`/expenses/:id/${action}`, requireSession, requireManager, async (req, res) => {
+      const id = expenseId.safeParse(req.params.id);
+      if (!id.success) {
+        sendExpenseNotFound(res);
+        return;
+      }
+      const body = parseDecision(action, req.body);
+      if (!body.ok) {
+        sendValidationError(res, body.details);
+        return;
+      }
+
+      const result = await decideExpense({ actor: viewerOf(res), id: id.data, ...body.data });
+      const texts = DECISION_TEXTS[action];
+      switch (result.kind) {
+        case "ok":
+          res.json(toExpenseDetailResponse(result.expense));
+          return;
+        case "invalid":
+          sendValidationError(
+            res,
+            result.violations.map(({ field, code }) => ({ field, code, message: REASON_MESSAGES[code] })),
+          );
+          return;
+        case "forbidden":
+          sendManagersOnly(res);
+          return;
+        case "not-found":
+          sendExpenseNotFound(res);
+          return;
+        case "own-expense":
+          sendError(res, 403, "OWN_EXPENSE", texts.ownExpense);
+          return;
+        case "invalid-state":
+          sendError(res, 409, "INVALID_STATE", texts.invalidState);
+          return;
+        case "changed":
+          sendError(res, 409, "EXPENSE_CHANGED", EXPENSE_CHANGED_MESSAGE);
+          return;
+      }
+    });
+  }
 
   return router;
 }

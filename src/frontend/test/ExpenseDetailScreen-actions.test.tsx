@@ -18,6 +18,7 @@ const DETAIL: ExpenseDetail = {
   status: "PENDING",
   author: MARTA,
   createdAt: "2026-12-09T09:30:00.000Z",
+  updatedAt: "2026-12-09T09:30:00.000Z",
   history: [{ type: "CREATED", actor: MARTA, at: "2026-12-09T09:30:00.000Z", reason: null }],
 };
 const APPROVED: ExpenseDetail = {
@@ -63,6 +64,7 @@ function setup(
     <ExpenseDetailScreen
       id="e1"
       viewerId={viewerId}
+      viewerRole="MEMBER"
       message={message}
       onBack={onBack}
       onLoggedOut={onLoggedOut}
