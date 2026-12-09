@@ -5,7 +5,9 @@ import type { ChangePassword } from "../application/change-password.js";
 import type { CheckHealth } from "../application/check-health.js";
 import type { Login } from "../application/login.js";
 import type { Logout } from "../application/logout.js";
+import type { RegisterExpense } from "../application/register-expense.js";
 import { errorHandler, notFound } from "./errors.js";
+import { expensesRouter } from "./expenses.js";
 import { healthRouter } from "./health.js";
 import type { Logger } from "./logger.js";
 import { meRouter } from "./me.js";
@@ -19,6 +21,7 @@ export interface AppDependencies {
   authenticate: Authenticate;
   logout: Logout;
   changePassword: ChangePassword;
+  registerExpense: RegisterExpense;
   logger: Logger;
   /** Built interface to serve from the same origin as the API (D-30). None in development. */
   webDistDir?: string | undefined;
@@ -34,6 +37,7 @@ export function createApp({
   authenticate,
   logout,
   changePassword,
+  registerExpense,
   logger,
   webDistDir,
 }: AppDependencies): Express {
@@ -55,6 +59,7 @@ export function createApp({
   api.use(sessionRouter({ login, logout, requireSession: requireSessionAllowingTemporaryPassword }));
   api.use(meRouter({ requireSession: requireSessionAllowingTemporaryPassword }));
   api.use(mePasswordRouter({ changePassword, requireSession: requireSessionAllowingTemporaryPassword }));
+  api.use(expensesRouter({ registerExpense, requireSession }));
   api.use(notFound);
   app.use("/api/v1", api);
 

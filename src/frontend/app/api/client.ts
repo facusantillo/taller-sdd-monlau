@@ -116,3 +116,61 @@ export async function changePassword(passwords: { currentPassword: string; newPa
   if (res?.status === 429) return { kind: "throttled", retryAfterSeconds: retryAfterSeconds(res) };
   return { kind: "unavailable" };
 }
+
+/** What the form sends to record an expense: the amount already in cents (D-32). */
+export interface ExpenseData {
+  date: string;
+  amountCents: number;
+  category: string;
+  concept: string;
+}
+
+/** An expense as the API returns it (D-74). */
+export interface Expense extends ExpenseData {
+  id: string;
+  period: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  author: { id: string; name: string };
+  createdAt: string;
+}
+
+/** One field the API refused, with its stable code; the screen chooses its own message (D-37). */
+export interface ExpenseFieldError {
+  field: string;
+  code: string;
+}
+
+export type RegisterExpenseResult =
+  | { kind: "ok"; expense: Expense }
+  | { kind: "invalid"; errors: ExpenseFieldError[] }
+  | { kind: "unauthenticated" }
+  | { kind: "unavailable" };
+
+/** The field and code of each detail of a 400, or none if the body cannot be read. */
+async function fieldErrors(res: Response): Promise<ExpenseFieldError[]> {
+  try {
+    const body = (await res.json()) as { error?: { details?: { field?: unknown; code?: unknown }[] } };
+    return (body.error?.details ?? [])
+      .filter((d): d is { field: string; code: string } => typeof d.field === "string" && typeof d.code === "string")
+      .map(({ field, code }) => ({ field, code }));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * POST /api/v1/expenses: records an expense of the person of the session
+ * (RF-01). A 403 cannot happen from the interface (a temporary password never
+ * reaches the form), so it is treated as unavailable, as in D-69.
+ */
+export async function registerExpense(data: ExpenseData): Promise<RegisterExpenseResult> {
+  const res = await send("/api/v1/expenses", {
+    method: "POST",
+    headers: { ...JSON_ACCEPT, "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (res?.status === 201) return { kind: "ok", expense: (await res.json()) as Expense };
+  if (res?.status === 400) return { kind: "invalid", errors: await fieldErrors(res) };
+  if (res?.status === 401) return { kind: "unauthenticated" };
+  return { kind: "unavailable" };
+}

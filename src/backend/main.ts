@@ -8,6 +8,7 @@ import { createChangePassword } from "./application/change-password.js";
 import { createCheckHealth } from "./application/check-health.js";
 import { createLogin } from "./application/login.js";
 import { createLogout } from "./application/logout.js";
+import { createRegisterExpense } from "./application/register-expense.js";
 import { createApp } from "./api/app.js";
 import { PASSWORD_CHANGE_LIMITS } from "./domain/accounts.js";
 import { FailureLimiter } from "./domain/failure-limiter.js";
@@ -15,7 +16,9 @@ import { LoginThrottle } from "./domain/login-throttle.js";
 import { SystemClock } from "./infrastructure/clock/system-clock.js";
 import { loadConfig, loadOrReport } from "./infrastructure/config/load-config.js";
 import { PrismaAccountRepository } from "./infrastructure/prisma/account-repository.js";
+import { PrismaExpenseRepository } from "./infrastructure/prisma/expense-repository.js";
 import { createPrismaClient, PrismaDatabaseHealthProbe } from "./infrastructure/prisma/index.js";
+import { PrismaPeriodRepository } from "./infrastructure/prisma/period-repository.js";
 import { PrismaSessionRepository } from "./infrastructure/prisma/session-repository.js";
 import { ScryptPasswordHasher } from "./infrastructure/security/scrypt-password-hasher.js";
 import { RandomSessionTokens } from "./infrastructure/security/session-tokens.js";
@@ -53,6 +56,13 @@ if (!config) {
       hasher,
       // Its own limit, in the memory of this process like the login one (D-68).
       limiter: new FailureLimiter(clock, PASSWORD_CHANGE_LIMITS),
+    }),
+    registerExpense: createRegisterExpense({
+      expenses: new PrismaExpenseRepository(prisma),
+      periods: new PrismaPeriodRepository(prisma),
+      clock,
+      // "Today" and the month edges in the installation's time zone (D-29).
+      timeZone: config.timezone,
     }),
     logger: console,
     webDistDir: config.webDistDir,

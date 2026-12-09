@@ -1,6 +1,7 @@
 import type { Response } from "express";
 import type { z } from "zod";
 import type { NewPasswordViolation } from "../domain/accounts.js";
+import type { ExpenseViolation } from "../domain/expenses.js";
 import { sendError } from "./errors.js";
 
 /** One detail of a 400 VALIDATION_ERROR, per field (D-37, D-56). */
@@ -9,9 +10,10 @@ export interface FieldError {
   /**
    * REQUIRED: missing or empty. INVALID: wrong type, length or format.
    * TOO_SHORT and SAME_AS_CURRENT: only for newPassword, from the password
-   * policy (D-40, D-66).
+   * policy (D-40, D-66). The codes of ExpenseViolation: only for the fields
+   * of an expense, from its rules (D-71).
    */
-  code: "REQUIRED" | "INVALID" | NewPasswordViolation;
+  code: "REQUIRED" | "INVALID" | NewPasswordViolation | ExpenseViolation["code"];
   message: string;
 }
 

@@ -1,16 +1,33 @@
 import { randomUUID } from "node:crypto";
 import type { Account, AccountRepository, PasswordChange } from "../../domain/accounts.js";
+import type { Expense, ExpenseRepository, ExpenseStatus, NewExpense } from "../../domain/expenses.js";
 import type { InstallationRepository, NewManager } from "../../domain/installation.js";
+import type { PeriodRepository, PeriodState } from "../../domain/periods.js";
 import type { SessionRecord, SessionRepository, SessionTokens } from "../../domain/sessions.js";
 
 /**
  * The data the in-memory repositories share, as the tables do in PostgreSQL.
  * Tests read it to check what was stored.
  */
+/** A row of the expenses table: the author by id, as in PostgreSQL. */
+export type StoredExpense = Omit<Expense, "author"> & { authorId: string; updatedAt: Date };
+
+/** A row of the expense_events table (D-33). */
+export interface StoredExpenseEvent {
+  id: string;
+  expenseId: string;
+  type: "CREATED" | "APPROVED" | "REJECTED" | "REVERTED";
+  actorId: string;
+  at: Date;
+  reason: string | null;
+}
+
 export class InMemoryStore {
   accounts: Account[] = [];
   sessions: SessionRecord[] = [];
   installation: { startMonth: string } | null = null;
+  expenses: StoredExpense[] = [];
+  expenseEvents: StoredExpenseEvent[] = [];
   /** Calls to InstallationRepository.install, to check it was (or was not) reached. */
   installCalls = 0;
 
@@ -103,5 +120,31 @@ export class InMemoryInstallationRepository implements InstallationRepository {
     }
     this.store.installation = { startMonth };
     return "installed" as const;
+  }
+}
+
+export class InMemoryExpenseRepository implements ExpenseRepository {
+  constructor(private readonly store: InMemoryStore) {}
+
+  /** The expense and its CREATED event together, as the transaction does (D-73). */
+  async create({ authorId, createdAt, ...data }: NewExpense): Promise<Expense> {
+    const author = this.store.accounts.find((a) => a.id === authorId);
+    if (!author) throw new Error(`No existe la cuenta ${authorId}`);
+    const status: ExpenseStatus = "PENDING";
+    const stored: StoredExpense = { id: randomUUID(), ...data, authorId, status, createdAt, updatedAt: createdAt };
+    this.store.expenses.push(stored);
+    this.store.expenseEvents.push({ id: randomUUID(), expenseId: stored.id, type: "CREATED", actorId: authorId, at: createdAt, reason: null });
+    const { authorId: _authorId, updatedAt: _updatedAt, ...expense } = stored;
+    return { ...expense, author: { id: author.id, name: author.name } };
+  }
+}
+
+export class InMemoryPeriodRepository implements PeriodRepository {
+  constructor(private readonly store: InMemoryStore) {}
+
+  /** No closures yet (S-07): only the start month of the installation. */
+  async state(): Promise<PeriodState> {
+    if (!this.store.installation) throw new Error("No hay instalación");
+    return { startMonth: this.store.installation.startMonth, closedMonths: new Set() };
   }
 }
