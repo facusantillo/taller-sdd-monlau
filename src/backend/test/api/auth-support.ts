@@ -1,5 +1,7 @@
 import { createAuthenticate } from "../../application/authenticate.js";
 import { createChangePassword } from "../../application/change-password.js";
+import { createGetExpense } from "../../application/get-expense.js";
+import { createListExpenses } from "../../application/list-expenses.js";
 import { createLogin } from "../../application/login.js";
 import { createLogout } from "../../application/logout.js";
 import { createRegisterExpense } from "../../application/register-expense.js";
@@ -48,19 +50,22 @@ export async function authHarness() {
     hasher,
     limiter: new FailureLimiter(clock, PASSWORD_CHANGE_LIMITS),
   });
+  const expenses = new InMemoryExpenseRepository(store);
   const registerExpense = createRegisterExpense({
-    expenses: new InMemoryExpenseRepository(store),
+    expenses,
     periods: new InMemoryPeriodRepository(store),
     clock,
     timeZone: "Europe/Madrid",
   });
+  const listExpenses = createListExpenses({ expenses });
+  const getExpense = createGetExpense({ expenses });
 
   return {
     store,
     clock,
     tokens,
     authenticate,
-    app: () => testApp({ login, authenticate, logout, changePassword, registerExpense }),
+    app: () => testApp({ login, authenticate, logout, changePassword, registerExpense, listExpenses, getExpense }),
     async addAccount(email: string, password: string, extra: Partial<Account> = {}): Promise<Account> {
       return store.addAccount({ email, passwordHash: await hasher.hash(password), ...extra });
     },

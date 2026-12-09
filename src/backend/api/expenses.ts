@@ -1,7 +1,11 @@
-import { type RequestHandler, Router } from "express";
+import { type RequestHandler, type Response, Router } from "express";
 import { z } from "zod";
+import type { GetExpense } from "../application/get-expense.js";
+import type { ListExpenses } from "../application/list-expenses.js";
 import type { RegisterExpense } from "../application/register-expense.js";
-import type { Expense, ExpenseViolation } from "../domain/expenses.js";
+import { isYearMonth } from "../domain/calendar.js";
+import type { Expense, ExpenseDetail, ExpenseViolation } from "../domain/expenses.js";
+import { sendError } from "./errors.js";
 import { currentSession } from "./require-session.js";
 import { type FieldError, parseBody, sendValidationError } from "./validation.js";
 
@@ -57,19 +61,111 @@ export function toExpenseResponse(expense: Expense) {
   return { id, date, amountCents, category, concept, period, status, author, createdAt: createdAt.toISOString() };
 }
 
+/**
+ * The query of the list (D-77). period is required unless status is PENDING
+ * (every pending expense, of any period); parseBody turns an absent period
+ * into REQUIRED and a malformed one into INVALID. A repeated key arrives as an
+ * array, which is not text: INVALID.
+ */
+const listQuery = z
+  .object({
+    period: z.string().refine(isYearMonth).optional(),
+    status: z.enum(["PENDING", "APPROVED", "REJECTED"]).optional(),
+    scope: z.enum(["mine", "all"]).optional(),
+    authorId: z.string().optional(),
+  })
+  .superRefine((query, ctx) => {
+    if (query.period === undefined && query.status !== "PENDING") {
+      ctx.addIssue({ code: "custom", path: ["period"], message: "period is required unless status is PENDING" });
+    }
+  });
+
+// status and scope are optional, so they never give REQUIRED: their REQUIRED
+// text only repeats INVALID, because FieldMessages asks for both.
+const LIST_QUERY_MESSAGES = {
+  period: { REQUIRED: "Indica el periodo con la forma AAAA-MM.", INVALID: "El periodo debe ser un mes con la forma AAAA-MM." },
+  status: {
+    REQUIRED: "El estado debe ser PENDING, APPROVED o REJECTED.",
+    INVALID: "El estado debe ser PENDING, APPROVED o REJECTED.",
+  },
+  scope: { REQUIRED: "El ámbito debe ser mine o all.", INVALID: "El ámbito debe ser mine o all." },
+};
+
+/** The detail of an expense (D-80): its shape in every answer, plus its history in chronological order. */
+export function toExpenseDetailResponse(expense: ExpenseDetail) {
+  return {
+    ...toExpenseResponse(expense),
+    history: expense.history.map(({ type, actor, at, reason }) => ({ type, actor, at: at.toISOString(), reason })),
+  };
+}
+
+/** The id column is a UUID: anything else is answered as an expense that does not exist (D-79). */
+const expenseId = z.uuid();
+
+/** Who asks, for the rules of who sees what (D-21). */
+function viewerOf(res: Response) {
+  const { profile } = currentSession(res);
+  return { id: profile.id, role: profile.role };
+}
+
+const sendExpenseNotFound = (res: Response) => sendError(res, 404, "NOT_FOUND", "El gasto no existe.");
+
 export interface ExpensesRouterDependencies {
   registerExpense: RegisterExpense;
+  listExpenses: ListExpenses;
+  getExpense: GetExpense;
   /** The default instance: a temporary password gets 403 PASSWORD_CHANGE_REQUIRED (D-65). */
   requireSession: RequestHandler;
 }
 
 /**
- * POST /api/v1/expenses: any person with a session, manager or member, records
- * an expense of their own (RF-01 to RF-03). The author is always the person of
- * the session.
+ * The expenses of the team, for any person with a session (D-65):
+ * - POST /api/v1/expenses records an expense of one's own (RF-01 to RF-03);
+ *   the author is always the person of the session.
+ * - GET /api/v1/expenses lists one's own expenses (RF-10, D-77, D-78): first
+ *   the shape of the query (400), then the scope permission (403).
+ * - GET /api/v1/expenses/{id} shows an expense with its history to its author
+ *   and to any manager (RF-09); for anyone else it does not exist (RF-12).
  */
-export function expensesRouter({ registerExpense, requireSession }: ExpensesRouterDependencies): Router {
+export function expensesRouter({ registerExpense, listExpenses, getExpense, requireSession }: ExpensesRouterDependencies): Router {
   const router = Router();
+
+  router.get("/expenses", requireSession, async (req, res) => {
+    const query = parseBody(listQuery, req.query, LIST_QUERY_MESSAGES);
+    if (!query.ok) {
+      sendValidationError(res, query.details);
+      return;
+    }
+
+    const { period, status, scope = "mine", authorId } = query.data;
+    const result = await listExpenses({ viewer: viewerOf(res), scope, authorId, period, status });
+    switch (result.kind) {
+      case "ok":
+        res.json({ expenses: result.expenses.map(toExpenseResponse) });
+        return;
+      case "forbidden":
+        sendError(res, 403, "FORBIDDEN", "No tienes permiso para ver los gastos de otras personas.");
+        return;
+    }
+  });
+
+  router.get("/expenses/:id", requireSession, async (req, res) => {
+    const id = expenseId.safeParse(req.params.id);
+    if (!id.success) {
+      sendExpenseNotFound(res);
+      return;
+    }
+
+    const result = await getExpense({ viewer: viewerOf(res), id: id.data });
+    switch (result.kind) {
+      case "ok":
+        res.json(toExpenseDetailResponse(result.expense));
+        return;
+      case "not-found":
+        sendExpenseNotFound(res);
+        return;
+    }
+  });
 
   router.post("/expenses", requireSession, async (req, res) => {
     const body = parseBody(expenseBody, req.body, SHAPE_MESSAGES);

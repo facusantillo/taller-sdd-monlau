@@ -8,6 +8,8 @@ import { createChangePassword } from "./application/change-password.js";
 import { createCheckHealth } from "./application/check-health.js";
 import { createLogin } from "./application/login.js";
 import { createLogout } from "./application/logout.js";
+import { createGetExpense } from "./application/get-expense.js";
+import { createListExpenses } from "./application/list-expenses.js";
 import { createRegisterExpense } from "./application/register-expense.js";
 import { createApp } from "./api/app.js";
 import { PASSWORD_CHANGE_LIMITS } from "./domain/accounts.js";
@@ -35,6 +37,7 @@ if (!config) {
   const tokens = new RandomSessionTokens();
   const accounts = new PrismaAccountRepository(prisma);
   const sessions = new PrismaSessionRepository(prisma);
+  const expenses = new PrismaExpenseRepository(prisma);
 
   const app = createApp({
     checkHealth: createCheckHealth(new PrismaDatabaseHealthProbe(prisma)),
@@ -58,12 +61,14 @@ if (!config) {
       limiter: new FailureLimiter(clock, PASSWORD_CHANGE_LIMITS),
     }),
     registerExpense: createRegisterExpense({
-      expenses: new PrismaExpenseRepository(prisma),
+      expenses,
       periods: new PrismaPeriodRepository(prisma),
       clock,
       // "Today" and the month edges in the installation's time zone (D-29).
       timeZone: config.timezone,
     }),
+    listExpenses: createListExpenses({ expenses }),
+    getExpense: createGetExpense({ expenses }),
     logger: console,
     webDistDir: config.webDistDir,
   });
