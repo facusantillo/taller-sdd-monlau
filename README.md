@@ -50,6 +50,8 @@ Por eso los tags van de dos en dos ([ADR-0001](docs/decisions/ADR-0001-versionad
 | `harness-v1.2.0` | Lo que enseñó S-01: ocho fallos registrados, de FAIL-0001 a FAIL-0008, con su prevención, y `npm run e2e:db` para probar con cuentas inventadas. |
 | `slice-S-02` | El slice S-02 «Apuntar un gasto y ver los míos» cerrado: alta de gastos, y lista y detalle de los propios. |
 | `harness-v1.3.0` | Lo que enseñó S-02: de FAIL-0009 a FAIL-0013. Entre ellos, un fallo de la propia `harness-v1.2.0` (dos reglas que OpenSpec ignoraba), y un check que pregunta a OpenSpec si entiende `config.yaml`. |
+| `slice-S-03` | El slice S-03 «Corregir o borrar un gasto Pendiente» cerrado: editar y borrar un gasto Pendiente propio. |
+| `harness-v1.4.0` | Lo que enseñó S-03: de FAIL-0014 a FAIL-0016. Una prevención de v1.3.0 que era un procedimiento manual pasa a ser un comando, `npm run stop`. |
 
 ## Cómo recorrer el repo
 
@@ -163,6 +165,12 @@ Para probar de punta a punta con cuentas, sin tocar tus datos ni escribir tus co
 npm run e2e:db -- up          # crea la base, la migra e instala dos responsables con contraseñas aleatorias
 npm run e2e:db -- run dev     # arranca la app contra ella (o run start)
 npm run e2e:db -- down        # la borra
+```
+
+Si un servidor arrancado en segundo plano se queda escuchando (en Windows, al cerrar el proceso de arriba los hijos siguen vivos):
+
+```bash
+npm run stop                  # para los servidores de este repo en 3000 y 5173; nunca los de otra carpeta
 ```
 
 Pruebas del producto:

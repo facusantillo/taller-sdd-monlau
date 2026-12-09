@@ -24,6 +24,7 @@
     "graph": "node scripts/codegraph.mjs",
     "dev": "node scripts/dev.mjs",
     "e2e:db": "node scripts/e2e-db.mjs",
+    "stop": "node scripts/stop-dev.mjs",
     "db:up": "docker compose up -d db",
     "db:generate": "npm run db:generate -w src/backend",
     "db:migrate": "npm run db:migrate -w src/backend",
