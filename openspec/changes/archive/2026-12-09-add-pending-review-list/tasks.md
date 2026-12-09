@@ -196,7 +196,7 @@ Las rutas de los grupos 2 a 5 son relativas a `src/backend/`, y sus tests van en
   - El resultado de 10.3 y las decisiones de la persona.
 
   La sección 10 (firma) queda vacía. Verificar: el fichero existe y `npm run check` pasa.
-- [ ] [MANUAL] Validación registrada en VALIDATION.md y firmada por la persona responsable
+- [x] [MANUAL] Validación registrada en VALIDATION.md y firmada por la persona responsable
 
 ## Workflow follow-up
 
