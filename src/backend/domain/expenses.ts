@@ -131,9 +131,48 @@ export interface ExpenseRepository {
   list(filter: ExpenseListFilter): Promise<Expense[]>;
   /** The expense with its history in chronological order, or null if it does not exist. */
   findDetail(id: string): Promise<ExpenseDetail | null>;
+  /**
+   * Replaces the data, period and updatedAt of the expense only if it is
+   * still PENDING, in one atomic write (D-36, D-83). Its id, author,
+   * createdAt, status and history never change (D-16).
+   */
+  update(id: string, change: ExpenseChange): Promise<ConditionalWrite<Expense>>;
+  /** Deletes the expense and its whole history only if it is still PENDING, in one atomic write (D-34, D-36, D-83). */
+  delete(id: string): Promise<ConditionalWrite<void>>;
 }
+
+/** The new data of an edited expense, with its recalculated period and the instant of the edit. */
+export interface ExpenseChange extends ExpenseData {
+  period: YearMonth;
+  updatedAt: Date;
+}
+
+/**
+ * The outcome of a write that only happens on a PENDING expense (D-83): done,
+ * or why not. gone: the expense no longer exists; not-pending: it exists but
+ * another change got there first.
+ */
+export type ConditionalWrite<T> = { kind: "done"; value: T } | { kind: "gone" } | { kind: "not-pending" };
 
 /** D-21: the author sees their own expense; a manager sees anyone's. */
 export function canSeeExpense(expense: Pick<Expense, "author">, viewer: { id: string; role: Role }): boolean {
   return expense.author.id === viewer.id || viewer.role === "MANAGER";
+}
+
+export type CorrectionCheck = "allowed" | "not-found" | "not-author" | "not-pending";
+
+/**
+ * D-13, D-37, D-82: who may edit or delete an expense, and in which state.
+ * Someone who may not see it gets not-found (its existence is never
+ * revealed); a manager who sees it but did not record it gets not-author;
+ * only a PENDING expense may change.
+ */
+export function checkCorrection(
+  expense: Pick<Expense, "author" | "status">,
+  actor: { id: string; role: Role },
+): CorrectionCheck {
+  if (!canSeeExpense(expense, actor)) return "not-found";
+  if (expense.author.id !== actor.id) return "not-author";
+  if (expense.status !== "PENDING") return "not-pending";
+  return "allowed";
 }

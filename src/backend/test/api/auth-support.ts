@@ -1,10 +1,12 @@
 import { createAuthenticate } from "../../application/authenticate.js";
 import { createChangePassword } from "../../application/change-password.js";
+import { createDeleteExpense } from "../../application/delete-expense.js";
 import { createGetExpense } from "../../application/get-expense.js";
 import { createListExpenses } from "../../application/list-expenses.js";
 import { createLogin } from "../../application/login.js";
 import { createLogout } from "../../application/logout.js";
 import { createRegisterExpense } from "../../application/register-expense.js";
+import { createUpdateExpense } from "../../application/update-expense.js";
 import { type Account, PASSWORD_CHANGE_LIMITS } from "../../domain/accounts.js";
 import { FailureLimiter } from "../../domain/failure-limiter.js";
 import { LoginThrottle } from "../../domain/login-throttle.js";
@@ -51,21 +53,29 @@ export async function authHarness() {
     limiter: new FailureLimiter(clock, PASSWORD_CHANGE_LIMITS),
   });
   const expenses = new InMemoryExpenseRepository(store);
-  const registerExpense = createRegisterExpense({
-    expenses,
-    periods: new InMemoryPeriodRepository(store),
-    clock,
-    timeZone: "Europe/Madrid",
-  });
+  const periods = new InMemoryPeriodRepository(store);
+  const registerExpense = createRegisterExpense({ expenses, periods, clock, timeZone: "Europe/Madrid" });
   const listExpenses = createListExpenses({ expenses });
   const getExpense = createGetExpense({ expenses });
+  const updateExpense = createUpdateExpense({ expenses, periods, clock, timeZone: "Europe/Madrid" });
+  const deleteExpense = createDeleteExpense({ expenses });
 
   return {
     store,
     clock,
     tokens,
     authenticate,
-    app: () => testApp({ login, authenticate, logout, changePassword, registerExpense, listExpenses, getExpense }),
+    app: () => testApp({
+        login,
+        authenticate,
+        logout,
+        changePassword,
+        registerExpense,
+        listExpenses,
+        getExpense,
+        updateExpense,
+        deleteExpense,
+      }),
     async addAccount(email: string, password: string, extra: Partial<Account> = {}): Promise<Account> {
       return store.addAccount({ email, passwordHash: await hasher.hash(password), ...extra });
     },

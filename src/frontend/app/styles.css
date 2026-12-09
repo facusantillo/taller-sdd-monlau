@@ -324,3 +324,26 @@ input[type="date"].field__input {
     font-size: 2rem;
   }
 }
+
+/* Actions on a pending expense (D-88): the confirmation of a delete. */
+.detail__alert {
+  margin-bottom: 1rem;
+}
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 24rem;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #cf222e;
+  border-radius: 0.5rem;
+  background: #ffffff;
+}
+.confirm__question {
+  margin: 0;
+  font-weight: 600;
+}
+.button--danger {
+  background: #cf222e;
+}

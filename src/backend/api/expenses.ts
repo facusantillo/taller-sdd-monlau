@@ -1,8 +1,10 @@
 import { type RequestHandler, type Response, Router } from "express";
 import { z } from "zod";
+import type { DeleteExpense } from "../application/delete-expense.js";
 import type { GetExpense } from "../application/get-expense.js";
 import type { ListExpenses } from "../application/list-expenses.js";
 import type { RegisterExpense } from "../application/register-expense.js";
+import type { UpdateExpense } from "../application/update-expense.js";
 import { isYearMonth } from "../domain/calendar.js";
 import type { Expense, ExpenseDetail, ExpenseViolation } from "../domain/expenses.js";
 import { sendError } from "./errors.js";
@@ -102,7 +104,7 @@ export function toExpenseDetailResponse(expense: ExpenseDetail) {
 /** The id column is a UUID: anything else is answered as an expense that does not exist (D-79). */
 const expenseId = z.uuid();
 
-/** Who asks, for the rules of who sees what (D-21). */
+/** Who asks, for the rules of who sees or changes what (D-21, D-82). */
 function viewerOf(res: Response) {
   const { profile } = currentSession(res);
   return { id: profile.id, role: profile.role };
@@ -114,6 +116,8 @@ export interface ExpensesRouterDependencies {
   registerExpense: RegisterExpense;
   listExpenses: ListExpenses;
   getExpense: GetExpense;
+  updateExpense: UpdateExpense;
+  deleteExpense: DeleteExpense;
   /** The default instance: a temporary password gets 403 PASSWORD_CHANGE_REQUIRED (D-65). */
   requireSession: RequestHandler;
 }
@@ -126,8 +130,20 @@ export interface ExpensesRouterDependencies {
  *   the shape of the query (400), then the scope permission (403).
  * - GET /api/v1/expenses/{id} shows an expense with its history to its author
  *   and to any manager (RF-09); for anyone else it does not exist (RF-12).
+ * - PUT /api/v1/expenses/{id} edits a PENDING expense of one's own (RF-04,
+ *   D-85): first a malformed id (404) and the shape of the body (400), then
+ *   who may and in which state (404, 403, 409), then the rules (400).
+ * - DELETE /api/v1/expenses/{id} deletes a PENDING expense of one's own with
+ *   its history (RF-05, D-34, D-85), with the same 404, 403 and 409.
  */
-export function expensesRouter({ registerExpense, listExpenses, getExpense, requireSession }: ExpensesRouterDependencies): Router {
+export function expensesRouter({
+  registerExpense,
+  listExpenses,
+  getExpense,
+  updateExpense,
+  deleteExpense,
+  requireSession,
+}: ExpensesRouterDependencies): Router {
   const router = Router();
 
   router.get("/expenses", requireSession, async (req, res) => {
@@ -182,6 +198,62 @@ export function expensesRouter({ registerExpense, listExpenses, getExpense, requ
         return;
       case "invalid":
         sendValidationError(res, result.violations.map(toFieldError));
+        return;
+    }
+  });
+
+  router.put("/expenses/:id", requireSession, async (req, res) => {
+    const id = expenseId.safeParse(req.params.id);
+    if (!id.success) {
+      sendExpenseNotFound(res);
+      return;
+    }
+    const body = parseBody(expenseBody, req.body, SHAPE_MESSAGES);
+    if (!body.ok) {
+      sendValidationError(res, body.details);
+      return;
+    }
+
+    const result = await updateExpense({ actor: viewerOf(res), id: id.data, data: body.data });
+    switch (result.kind) {
+      case "ok":
+        res.json(toExpenseResponse(result.expense));
+        return;
+      case "invalid":
+        sendValidationError(res, result.violations.map(toFieldError));
+        return;
+      case "not-found":
+        sendExpenseNotFound(res);
+        return;
+      case "not-author":
+        sendError(res, 403, "NOT_AUTHOR", "Solo quien apuntó el gasto puede editarlo.");
+        return;
+      case "invalid-state":
+        sendError(res, 409, "INVALID_STATE", "Solo se puede editar un gasto Pendiente.");
+        return;
+    }
+  });
+
+  router.delete("/expenses/:id", requireSession, async (req, res) => {
+    const id = expenseId.safeParse(req.params.id);
+    if (!id.success) {
+      sendExpenseNotFound(res);
+      return;
+    }
+
+    const result = await deleteExpense({ actor: viewerOf(res), id: id.data });
+    switch (result.kind) {
+      case "ok":
+        res.status(204).end();
+        return;
+      case "not-found":
+        sendExpenseNotFound(res);
+        return;
+      case "not-author":
+        sendError(res, 403, "NOT_AUTHOR", "Solo quien apuntó el gasto puede borrarlo.");
+        return;
+      case "invalid-state":
+        sendError(res, 409, "INVALID_STATE", "Solo se puede borrar un gasto Pendiente.");
         return;
     }
   });

@@ -227,3 +227,48 @@ export async function getExpense(id: string, signal?: AbortSignal): Promise<GetE
   if (res?.status === 401) return { kind: "unauthenticated" };
   return { kind: "unavailable" };
 }
+
+export type UpdateExpenseResult =
+  | { kind: "ok"; expense: Expense }
+  | { kind: "invalid"; errors: ExpenseFieldError[] }
+  | { kind: "invalid-state" }
+  | { kind: "not-found" }
+  | { kind: "unauthenticated" }
+  | { kind: "unavailable" };
+
+export type DeleteExpenseResult =
+  | { kind: "ok" }
+  | { kind: "invalid-state" }
+  | { kind: "not-found" }
+  | { kind: "unauthenticated" }
+  | { kind: "unavailable" };
+
+/**
+ * PUT /api/v1/expenses/{id}: edits a PENDING expense of the person of the
+ * session with its four data (RF-04, D-86). invalid-state: it is no longer
+ * PENDING; not-found: it no longer exists. A 403 cannot happen from the
+ * interface (it only offers Editar to the author), so it is unavailable, as in D-69.
+ */
+export async function updateExpense(id: string, data: ExpenseData): Promise<UpdateExpenseResult> {
+  const res = await send(`/api/v1/expenses/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    headers: { ...JSON_ACCEPT, "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (res?.status === 200) return { kind: "ok", expense: (await res.json()) as Expense };
+  if (res?.status === 400) return { kind: "invalid", errors: await fieldErrors(res) };
+  if (res?.status === 409) return { kind: "invalid-state" };
+  if (res?.status === 404) return { kind: "not-found" };
+  if (res?.status === 401) return { kind: "unauthenticated" };
+  return { kind: "unavailable" };
+}
+
+/** DELETE /api/v1/expenses/{id}: deletes a PENDING expense of the person of the session (RF-05, D-86). */
+export async function deleteExpense(id: string): Promise<DeleteExpenseResult> {
+  const res = await send(`/api/v1/expenses/${encodeURIComponent(id)}`, { method: "DELETE", headers: JSON_ACCEPT });
+  if (res?.status === 204) return { kind: "ok" };
+  if (res?.status === 409) return { kind: "invalid-state" };
+  if (res?.status === 404) return { kind: "not-found" };
+  if (res?.status === 401) return { kind: "unauthenticated" };
+  return { kind: "unavailable" };
+}

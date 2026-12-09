@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatEuros, parseEuros } from "../app/money";
+import { eurosText, formatEuros, parseEuros } from "../app/money";
 
 // The only conversion between euros and cents in the interface (RK-10, D-75).
 
@@ -44,5 +44,22 @@ describe("formatEuros", () => {
     [100, "1,00 €"],
   ])("%d céntimos se muestran como %j", (cents, text) => {
     expect(formatEuros(cents)).toBe(text);
+  });
+});
+
+describe("eurosText", () => {
+  // The amount as the expense form shows it to edit (D-86): no " €", the inverse of parseEuros.
+  it.each([
+    [1250, "12,50"],
+    [10, "0,10"],
+    [1999, "19,99"],
+    [123456, "1234,56"],
+    [100, "1,00"],
+  ])("%d céntimos se escriben como %j", (cents, text) => {
+    expect(eurosText(cents)).toBe(text);
+  });
+
+  it.each([1250, 10, 1999, 123456, 100, 2147483647])("parseEuros(eurosText(%d)) vuelve al mismo importe", (cents) => {
+    expect(parseEuros(eurosText(cents))).toEqual({ ok: true, cents });
   });
 });
