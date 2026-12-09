@@ -76,7 +76,7 @@ Las rutas de los grupos 2 a 5 son relativas a `src/backend/`, y sus tests van en
 
   Estado (2026-12-09): ningún crítico (las tareas 9.3, 9.4 y la firma eran las únicas abiertas), ningún aviso y dos sugerencias. Decisiones de la persona: (1) corregir *Impact* de `proposal.md`, que listaba `ExpenseFormScreen` como cambiado: corregido; (2) comprobar las cinco etiquetas de categoría al abrir el formulario desde «Mis gastos»: añadido a «Cancelar desde mis gastos» en `App-my-expenses.test.tsx`, con los 192 tests de frontend en verde.
 - [x] 9.4 Redactar `openspec/changes/add-my-expenses-list/VALIDATION.md` a partir de `docs/templates/VALIDATION.md`, rellenando las secciones 1 a 9 solo con lo que de verdad se ha ejecutado: cada escenario de la spec con su test, G-01 a G-08 según apliquen (G-04 con los permisos de las dos rutas, G-06 con 9.1; G-07 y G-08 no aplican: no hay escrituras ni migraciones), el gate del slice S-02 (S-02-G2 con los tests de endpoint de 3.1 y 4.1; S-02-G1 y S-02-G3 citando el `VALIDATION.md` archivado de `add-expense-registration`), el resultado de 9.3 y las decisiones de la persona. La sección 10 (firma) queda vacía. Verificar: el fichero existe y `npm run check` pasa.
-- [ ] [MANUAL] Validación registrada en VALIDATION.md y firmada por la persona responsable
+- [x] [MANUAL] Validación registrada en VALIDATION.md y firmada por la persona responsable
 
 ## Workflow follow-up
 

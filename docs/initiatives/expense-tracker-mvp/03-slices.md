@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Estado | Aprobado |
-| Fecha | 2026-12-08 (actualizado 2026-12-08: sub-issues de los changes; archivados `add-installation-and-login` y `add-password-change`; 2026-12-09: archivado `add-expense-registration`) |
+| Fecha | 2026-12-08 (actualizado 2026-12-08: sub-issues de los changes; archivados `add-installation-and-login` y `add-password-change`; 2026-12-09: archivados `add-expense-registration` y `add-my-expenses-list`, S-02 cerrado) |
 | Solución | [02-solution.md](02-solution.md) |
 
 ## 1. Progreso
@@ -11,7 +11,7 @@
 | Slice | Issue | Changes | Estado | Archivado |
 |---|---|---|---|---|
 | S-01 | #8 | `add-project-bootstrap` (#19), `add-installation-and-login` (#20), `add-password-change` (#21) | Cerrado | `add-project-bootstrap`: 2026-12-08; `add-installation-and-login`: 2026-12-08; `add-password-change`: 2026-12-08 |
-| S-02 | #9 | `add-expense-registration` (#22), `add-my-expenses-list` (#23) | En curso | `add-expense-registration`: 2026-12-09 |
+| S-02 | #9 | `add-expense-registration` (#22), `add-my-expenses-list` (#23) | Cerrado | `add-expense-registration`: 2026-12-09; `add-my-expenses-list`: 2026-12-09 |
 | S-03 | #10 | `add-pending-expense-correction` (#24) | Pendiente | — |
 | S-04 | #11 | `add-expense-decisions` (#25), `add-pending-review-list` (#26) | Pendiente | — |
 | S-05 | #12 | `add-account-management` (#27), `add-password-reset` (#28) | Pendiente | — |

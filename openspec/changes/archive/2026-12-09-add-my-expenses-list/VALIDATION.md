@@ -2,7 +2,7 @@
 
 ## 1. Qué se ejecutó
 
-- **Commit validado:** todavía ninguno. Lo validado es el árbol de trabajo de `feat/add-my-expenses-list` sobre `fa533af` (alta de gastos, #38), preparado entero con `git add -A` antes de los hooks (sección 6). Después de los hooks cambiaron `tasks.md`, este archivo y, por las dos sugerencias del verify que decidió la persona, una línea de `proposal.md` y una comprobación de `src/frontend/test/App-my-expenses.test.tsx`. Tras esos cambios se volvieron a ejecutar los tests de frontend, su typecheck, `openspec validate --strict`, `npm run check` y los hooks (sección 6).
+- **Commit validado:** `6d28f7f` en `feat/add-my-expenses-list`, sobre `fa533af` (alta de gastos, #38). Lo validado fue su árbol de trabajo, preparado entero con `git add -A` antes de los hooks (sección 6), y el commit se hizo con los hooks en verde. Desde el commit solo ha cambiado este archivo (esta línea y la de Git de la sección 9). Antes del commit, después de los primeros hooks, cambiaron `tasks.md`, este archivo y, por las dos sugerencias del verify que decidió la persona, una línea de `proposal.md` y una comprobación de `src/frontend/test/App-my-expenses.test.tsx`. Tras esos cambios se volvieron a ejecutar los tests de frontend, su typecheck, `openspec validate --strict`, `npm run check` y los hooks (sección 6).
 - **Entorno:** equipo local (Windows 11) con PostgreSQL 16 en Docker.
   - **Tests de integración:** usaron su esquema `it_<marca de tiempo>` de siempre (D-63). Este change no tiene migraciones ni cambia el esquema.
   - **Prueba de punta a punta (tarea 9.1):** sobre la base desechable `e2e_20261209111056` de `npm run e2e:db`, con los dos responsables de prueba que crea el script y sus contraseñas temporales inventadas, cambiadas en la prueba por otras inventadas. No se leyó `.env` ni se usaron la instalación ni las credenciales de la persona. La base se borró al terminar.
@@ -159,13 +159,13 @@ Este es el último change de S-02. S-02-G2 se cubre aquí; S-02-G1 y S-02-G3 se 
 - La base `e2e_20261209111056` y su rol se borraron con `npm run e2e:db -- down`; `.e2e/` no existe.
 - Los procesos de desarrollo de la prueba están parados y los puertos 3000 y 5173, libres.
 - Las capturas de la prueba quedan en `.playwright-mcp/`, ignorado por git.
-- Git: todo el change está preparado (`git add -A`) en `feat/add-my-expenses-list`, sin commit ni push; los pide la persona.
+- Git: el change está en el commit `6d28f7f` de `feat/add-my-expenses-list`, sin push; este archivo queda modificado fuera del commit para la firma.
 - La sub-issue #23 tiene ya el resumen de la propuesta. Al archivar, falta actualizar la fila de S-02 en `03-slices.md` (slice cerrado).
 
 ## 10. Firma
 
 Solo una persona rellena esta sección. Al firmar, responde de la evidencia de este registro.
 
-- Firmado por: <!-- nombre de la persona responsable del change -->
-- Fecha: <!-- AAAA-MM-DD -->
-- [ ] Confirmo que he revisado la evidencia y que el comportamiento es correcto.
+- Firmado por: facundo santillo alarcon
+- Fecha: 2026-12-09
+- [x] Confirmo que he revisado la evidencia y que el comportamiento es correcto.
