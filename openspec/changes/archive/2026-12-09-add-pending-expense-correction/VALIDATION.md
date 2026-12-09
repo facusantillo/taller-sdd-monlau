@@ -176,6 +176,6 @@ Este es el único change de S-03, así que cubre su gate entero.
 
 Solo una persona rellena esta sección. Al firmar, responde de la evidencia de este registro.
 
-- Firmado por: <!-- nombre de la persona responsable del change -->
-- Fecha: <!-- AAAA-MM-DD -->
-- [ ] Confirmo que he revisado la evidencia y que el comportamiento es correcto.
+- Firmado por: facundo santillo alarcon
+- Fecha: 2026-12-09
+- [x] Confirmo que he revisado la evidencia y que el comportamiento es correcto.

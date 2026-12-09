@@ -82,7 +82,7 @@ Las rutas de los grupos 2 a 5 son relativas a `src/backend/`, y sus tests van en
 
   Estado (2026-12-09): ningún crítico de implementación (solo seguían abiertas 10.3, 10.4 y la firma), ningún aviso y tres sugerencias. Decisiones de la persona: (1) añadir `api/errors.ts` al *Impact* de `proposal.md`: hecho; (2) usar en el test de «Cambios guardados con otro periodo» el ejemplo exacto de la spec (de `2026-12` a `2026-11`): hecho en `App-correction.test.tsx`; (3) anotar en D-88 de `design.md` que `Message` se define en `ExpenseDetailScreen.tsx`: hecho. Después, 253 tests de frontend, `npm run check` y `openspec validate --strict` en verde.
 - [x] 10.4 Redactar `openspec/changes/add-pending-expense-correction/VALIDATION.md` a partir de `docs/templates/VALIDATION.md`, rellenando las secciones 1 a 9 solo con lo que de verdad se ha ejecutado: cada escenario de las specs con su test, G-01 a G-08 según apliquen (G-04 con los permisos de las dos rutas, G-05 con los tests de fecha de 2.3, G-06 con 10.1, G-07 con las carreras de 2.3, 2.5 y 5.1; G-08 no aplica: no hay migraciones), el gate del slice S-03 (S-03-G1 con los tests de 2.3, S-03-G2 con los de 3.1 y 4.1, S-03-G3 con los de 4.1), el resultado de 10.3 y las decisiones de la persona. La sección 10 (firma) queda vacía. Verificar: el fichero existe y `npm run check` pasa.
-- [ ] [MANUAL] Validación registrada en VALIDATION.md y firmada por la persona responsable
+- [x] [MANUAL] Validación registrada en VALIDATION.md y firmada por la persona responsable
 
 ## Workflow follow-up
 
