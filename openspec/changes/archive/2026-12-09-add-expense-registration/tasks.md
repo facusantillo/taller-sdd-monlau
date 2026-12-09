@@ -68,7 +68,7 @@ Las rutas de los grupos 2 a 6 son relativas a `src/backend/`, y sus tests van en
 - [x] 8.2 Ejecutar la suite completa: `npm run check`, `npm run typecheck`, `npm run build`, `npm test`, `npm run test:integration` y `openspec validate add-expense-registration --strict`; después, preparar el cambio con `git add -A` y ejecutar `npx --no-install lefthook run pre-commit`, para que gitleaks y los demás hooks lo vean antes de validar nada. Verificar: todo en verde, con las salidas anotadas para `VALIDATION.md`.
 - [x] 8.3 Ejecutar `/openspec-verify-change` sobre el estado final del change. Corregir sus problemas críticos antes de seguir (la firma pendiente es esperada) y llevar a la persona cada aviso o sugerencia que quede abierto para que decida. Verificar: el resultado y las decisiones de la persona quedan anotados para `VALIDATION.md`.
 - [x] 8.4 Redactar `openspec/changes/add-expense-registration/VALIDATION.md` a partir de `docs/templates/VALIDATION.md`, rellenando las secciones 1 a 9 solo con lo que de verdad se ha ejecutado: cada escenario de las specs con su test, G-01 a G-08 según apliquen (G-05 con los tests de bordes de fecha, G-07 con el gasto y su evento en una transacción, G-08 con la migración `add_expenses`), S-02-G1 con los tests de dominio de la asignación, S-02-G3 con el tiempo medido en 8.1, el resultado de 8.3 y las decisiones de la persona. La sección 10 (firma) queda vacía. Verificar: el fichero existe y `npm run check` pasa.
-- [ ] [MANUAL] Validación registrada en VALIDATION.md y firmada por la persona responsable
+- [x] [MANUAL] Validación registrada en VALIDATION.md y firmada por la persona responsable
 
 ## Workflow follow-up
 

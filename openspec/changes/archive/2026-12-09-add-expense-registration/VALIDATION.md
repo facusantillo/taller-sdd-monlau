@@ -2,7 +2,7 @@
 
 ## 1. Qué se ejecutó
 
-- **Commit validado:** todavía no hay commit. Lo validado es el árbol de trabajo de `feat/add-expense-registration` sobre `427efb4` (harness-v1.2.0), preparado entero con `git add -A` antes de los hooks (sección 6). Después de validar solo han cambiado `tasks.md` y este archivo.
+- **Commit validado:** `9bda977` en `feat/add-expense-registration`, sobre `427efb4` (harness-v1.2.0). Lo validado fue su árbol de trabajo, preparado entero con `git add -A` antes de los hooks (sección 6). Entre la validación y el commit solo cambiaron `tasks.md` y este archivo, y desde el commit solo ha cambiado este archivo (esta línea y la de Git de la sección 9).
 - **Entorno:** equipo local (Windows 11) con PostgreSQL 16 en Docker.
   - **Tests de integración:** usaron su esquema `it_<marca de tiempo>` de siempre (D-63).
   - **Migración:** `npm run db:migrate:dev -- --name add_expenses` creó la migración y la aplicó a la base local de desarrollo de la persona (`expense_tracker`). Es el paso irreversible previsto en la tarea 6.2: solo crea tablas y tipos nuevos, vacíos.
@@ -156,13 +156,13 @@ Este change no es el último de S-02. `add-my-expenses-list` (#23) cubre S-02-G2
 - **Base desechable:** `e2e_20261209095748` y su rol borrados con `npm run e2e:db -- down`. La consulta a `pg_database` no devuelve ninguna base `e2e%`, y `.e2e/` ya no existe.
 - **Procesos:** la aplicación de la prueba está parada y los puertos 3000 y 5173, libres. Al parar `npm`, Vite y `main.ts` seguían vivos; se comprobó que eran los de la prueba y se cerraron.
 - **Base local de desarrollo de la persona (`expense_tracker`):** tiene aplicada la migración `20261209095148_add_expenses`, con las tablas `expenses` y `expense_events` vacías. `npm run dev` no tendrá nada pendiente de migrar.
-- **Git:** todos los cambios están preparados (`git add -A`) en `feat/add-expense-registration`, sin commit.
+- **Git:** todo el change está en el commit `9bda977` de `feat/add-expense-registration`, sin push. Los hooks de pre-commit volvieron a pasar al hacerlo (gitleaks: «no leaks found»).
 - **Capturas:** `.playwright-mcp/expense-form-360.png` y `.playwright-mcp/expense-form-desktop.png`, en una carpeta que git ignora.
 
 ## 10. Firma
 
 Solo una persona rellena esta sección. Al firmar, responde de la evidencia de este registro.
 
-- Firmado por: <!-- nombre de la persona responsable del change -->
-- Fecha: <!-- AAAA-MM-DD -->
-- [ ] Confirmo que he revisado la evidencia y que el comportamiento es correcto.
+- Firmado por: facundo santillo alarcon
+- Fecha: 2026-12-09
+- [x] Confirmo que he revisado la evidencia y que el comportamiento es correcto.
