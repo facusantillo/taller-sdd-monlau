@@ -4,6 +4,17 @@ Repositorio de ejemplo de **Spec-Driven Development (SDD)** con agentes de IA. L
 
 > **La tesis.** El vibe coding (pedirle código a la IA y aceptar lo que salga) no sirve para desarrollar software en serio. El AI slop no se evita con más agentes, sino con **estructura**: cada nivel de refinamiento parte del anterior y deja trazabilidad, y un entorno de trabajo hace cumplir las reglas.
 
+## Si vienes del taller
+
+| Quiero… | Abre… |
+|---|---|
+| Preparar mi equipo con ayuda de mi agente (Windows o Mac) | [`INSTALAR_CON_IA.md`](INSTALAR_CON_IA.md) |
+| Entender el método y cómo mejorar un harness | [Guía teórica](docs/guide/teoria.md) (también en [PDF](docs/guide/teoria.pdf)) |
+| Montar mi propio proyecto paso a paso | [Guía paso a paso](docs/guide/paso-a-paso.md) (también en [PDF](docs/guide/paso-a-paso.pdf)) |
+| Ver la aplicación funcionando con datos de ejemplo | [`docs/demo/`](docs/demo/README.md) (`npm run demo`) |
+| Leer lo que pasó de verdad mientras se construía | [La bitácora](docs/bitacora/README.md) |
+| Repasar las presentaciones | [`decks/`](decks/): Máster en `decks/master/deck-master.pdf`, CFGS en `decks/dam-daw/deck-dam-daw.pdf` (los `.html` se abren en el navegador) |
+
 ## Qué vas a encontrar
 
 | Qué | Dónde |
@@ -16,6 +27,8 @@ Repositorio de ejemplo de **Spec-Driven Development (SDD)** con agentes de IA. L
 | Guardarraíles: hooks de agente, checks, gate SDD | [`scripts/`](scripts/), [`lefthook.yml`](lefthook.yml), [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | Plantillas: validación, ADR, fallos | [`docs/templates/`](docs/templates/) |
 | Fallos registrados y su prevención, decisiones de arquitectura | [`docs/failures/`](docs/failures/), [`docs/decisions/`](docs/decisions/) |
+| La guía, la bitácora y los datos de demostración | [`docs/guide/`](docs/guide/), [`docs/bitacora/`](docs/bitacora/README.md), [`docs/demo/`](docs/demo/README.md) |
+| Las presentaciones de los talleres | [`decks/`](decks/) |
 | Controles de seguridad | [`SECURITY.md`](SECURITY.md) |
 
 ## Del problema al código: tres niveles
@@ -143,6 +156,8 @@ Necesitas, además de lo anterior, Docker con `docker compose` para la base de d
      ```
 
    - Al terminar, borra del `.env` las dos contraseñas temporales. El comando se niega a ejecutarse si ya existe alguna cuenta, así que no se puede repetir por error. `npm run setup -- --check` solo dice si la instalación está hecha.
+
+Para verla con datos de ejemplo (dos responsables, cuatro miembros y gastos en todos los estados), en lugar de los pasos 2 y 3: `npm run demo`. **Borra lo que haya en tu base local.** Las cuentas y un recorrido de cinco minutos están en [`docs/demo/`](docs/demo/README.md).
 
 Si prefieres los pasos por separado, por ejemplo para arrancar solo una de las dos partes:
 

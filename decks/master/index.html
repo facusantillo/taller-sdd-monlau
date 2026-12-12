@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El harness que aprende · Máster de IA y Big Data</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/deck.css">
+<script>
+window.DECK = {
+  title: "El harness que aprende",
+  start: "15:30",
+  blocks: [
+    { n: 1, name: "Vibe coding frente a metodología", min: 10 },
+    { n: 2, name: "La tesis y los tres niveles", min: 10 },
+    { n: 3, name: "Del problema al tablero", min: 20 },
+    { n: 4, name: "Anatomía del harness", min: 25 },
+    { n: 5, name: "Seguridad", min: 10 },
+    { n: 6, name: "Un change de punta a punta", min: 20 },
+    { n: 7, name: "El harness evoluciona", min: 25 },
+    { n: 8, name: "Preguntas", min: 30 }
+  ]
+};
+</script>
+</head>
+<body>
+<div id="deck">
+
+<!-- ===================== PORTADA ===================== -->
+<section class="slide cover" data-block="1" data-foot=" ">
+  <div class="kicker">Spec-Driven Development · Harness Engineering</div>
+  <h1>El harness<br><b>que aprende</b></h1>
+  <div class="sub">Cómo se construyó un producto con agentes, slice a slice, y qué aprendió su entorno de trabajo por el camino.</div>
+  <div class="bars" aria-hidden="true"><span style="height:22%"><i>v1.0</i></span><span style="height:36%"><i>v1.1</i></span><span style="height:52%"><i>v1.2</i></span><span style="height:66%"><i>v1.3</i></span><span style="height:82%"><i>v1.4</i></span><span style="height:100%"><i>v1.5</i></span></div>
+  <div class="meta">Máster de IA y Big Data · Monlau · 10 de diciembre de 2026<br>Facundo Santillo Alarcón</div>
+</section>
+
+<!-- ===================== BLOQUE 1 ===================== -->
+<section class="slide section" data-block="1">
+  <div class="num">01</div>
+  <h2>Vibe coding frente a <b>metodología</b></h2>
+  <div class="time">10 minutos</div>
+</section>
+
+<section class="slide" data-block="1">
+  <div class="kicker">Caso real · anonimizado · marzo a noviembre</div>
+  <h2 class="t">Un coach, una web de reservas <b>y un alcance por escrito</b></h2>
+  <div class="grid g3">
+    <div class="card"><h3>El punto de partida</h3><p>Marcos, coach de nutrición y entrenamiento. Una página de Carrd con el botón cortado en móvil, y las citas, a mano por WhatsApp.</p></div>
+    <div class="card"><h3>El brief</h3><p>Criterio de éxito: «reservar en menos de 60 segundos». Y cinco «no es»: ni CRM, ni pagos, ni área de clientes, ni app móvil, ni seguimiento de planes.</p></div>
+    <div class="card"><h3>Las decisiones</h3><p>Next.js «cuando el HTML duela, no antes». Siete fases con un agente. Vercel y Supabase, para que no dependa de nadie.</p></div>
+  </div>
+  <div class="callout mt"><b>27 de noviembre, el traspaso:</b> checklist de 9 fases, migraciones versionadas, README, secretos rotados y todas las cuentas a su nombre.</div>
+</section>
+
+<section class="slide" data-block="1">
+  <div class="kicker">Caso real · del 27 de noviembre al 7 de diciembre</div>
+  <h2 class="t">Once días después, <b>solo con IA</b></h2>
+  <div class="grid g4 statcards">
+    <div class="card hl"><b>30.734</b><p>líneas de TypeScript. Eran 3.772.</p></div>
+    <div class="card"><b>28</b><p>migraciones de base de datos. Eran 2.</p></div>
+    <div class="card"><b>245</b><p>commits. Solo 3 son merges.</p></div>
+    <div class="card grey"><b>0</b><p>tests, y ningún CI que valide tipos, lint o build.</p></div>
+  </div>
+  <ul class="b tight mt2">
+    <li>Casi todo directo a <code>master</code>, y cada push despliega en producción</li>
+    <li>44 commits el 28 de noviembre</li>
+    <li>El código lleva comentarios de «revisión de Codex»: se escribió y se revisó con IA</li>
+  </ul>
+</section>
+
+<section class="slide" data-block="1">
+  <div class="kicker">Caso real · el alcance</div>
+  <h2 class="t">Lo que el brief decía que no era, <b>y lo que hay</b></h2>
+  <table class="t">
+    <tr><th style="width:36%">El brief decía que no era…</th><th>A 7 de diciembre</th></tr>
+    <tr><td class="k">Un CRM</td><td>Panel de clientes con fichas, documentos, informes y embudo de leads</td></tr>
+    <tr><td class="k">Un área de clientes</td><td>App de clientes con login, progreso, entrenos y dietas</td></tr>
+    <tr><td class="k">Una app móvil</td><td>APK de Android, app de escritorio y un script para iPhone</td></tr>
+    <tr><td class="k">Seguimiento de planes</td><td>Registro de entrenos, récords e informes en PDF</td></tr>
+    <tr><td class="k">Gestión de pagos</td><td>Sin pagos integrados, pero con un plan «Premium» y videollamadas</td></tr>
+    <tr><td class="k">(no estaba en el brief)</td><td>Datos de salud: peso, composición corporal, ciclo menstrual y fotos corporales</td></tr>
+  </table>
+</section>
+
+<section class="slide" data-block="1">
+  <div class="kicker">Caso real · la auditoría</div>
+  <h2 class="t">El código es bastante correcto. <b>Lo que falla está alrededor.</b></h2>
+  <div class="grid g3">
+    <div class="card bad"><h3>Legal</h3><p>Peso, ciclo menstrual y fotos corporales, sin una política de privacidad publicada. Datos de salud: le expone a una sanción del RGPD.</p></div>
+    <div class="card bad"><h3>Proceso</h3><p>Sin tests, sin PRs y cada push despliega. La IA revisa a la IA, pero nada valida tipos, lint ni build antes de producción.</p></div>
+    <div class="card bad"><h3>Operación</h3><p>La APK y la app de escritorio, atadas a un subdominio que no controla. Una app instalada no se arregla con un deploy.</p></div>
+  </div>
+  <div class="callout mt">Bien hecho: autorización por usuario, RLS en las 24 tablas, enlaces firmados de corta duración. <b>Plausible y bien escrito no significa gobernado.</b></div>
+</section>
+
+<!-- ===================== BLOQUE 2 ===================== -->
+<section class="slide section" data-block="2">
+  <div class="num">02</div>
+  <h2>La tesis y <b>los tres niveles</b></h2>
+  <div class="time">10 minutos</div>
+</section>
+
+<section class="slide dark mid" data-block="2">
+  <div class="kicker">La tesis</div>
+  <div class="quote">El AI slop no se evita con más agentes. <b>Se evita con estructura.</b></div>
+  <div class="lead mt2">Una jerarquía de documentos donde cada nivel refina al anterior con trazabilidad, <em>y un harness que hace cumplir las reglas</em>.</div>
+</section>
+
+<section class="slide" data-block="2">
+  <div class="kicker">La primera mitad: tres niveles antes de una línea de código</div>
+  <h2 class="t">Cada nivel responde a <b>una pregunta distinta</b></h2>
+  <div class="grid g3">
+    <div class="card"><h3>PRD</h3><p>¿Qué problema, y con qué decisiones?</p><span class="file">01-prd.md<br>grill-me + /create-prd</span></div>
+    <div class="card"><h3>Solución</h3><p>¿Qué se construye y cómo se comprueba?</p><span class="file">02-solution.md<br>/create-solution</span></div>
+    <div class="card"><h3>Slices</h3><p>¿En qué orden se entrega valor?</p><span class="file">03-slices.md<br>/create-slices</span></div>
+  </div>
+  <div class="flow mt2"><span>brief</span><i>→</i><span>grill-me</span><i>→</i><span class="h">PRD</span><i>→</i><span class="h">solución</span><i>→</i><span class="h">slices</span><i>→</i><span>issues</span><i>→</i><span>changes de OpenSpec</span></div>
+</section>
+
+<section class="slide" data-block="2">
+  <div class="kicker">El ciclo de un change</div>
+  <h2 class="t">Verify en verde <b>no significa que funcione</b></h2>
+  <div class="flow tight"><span>explore</span><i>→</i><span class="h">propose</span><i>→</i><span class="h">apply</span><i>→</i><span class="h">verify</span><i>→</i><span class="gate">VALIDATION.md firmado</span><i>→</i><span class="h">archive</span><i>→</i><span>PR + gate</span></div>
+  <div class="grid g2 mt">
+    <div class="card"><h3>Tier 1 · coherencia</h3><p>El verify comprueba que el código cumple la spec: requisitos, escenarios, tareas. Lo hace el agente.</p></div>
+    <div class="card hl"><h3>Tier 2 · comportamiento real</h3><p>Una persona comprueba que funciona de verdad, y firma. El agente redacta la evidencia; nunca la firma.</p></div>
+  </div>
+</section>
+
+<section class="slide dark demo-slide" data-block="2">
+  <div class="kicker">Demo en el IDE</div>
+  <h2 class="t">Demo · <b>los tres niveles en el repo</b></h2>
+  <ol class="steps">
+    <li><b>Un nivel, un documento</b><span>La carpeta de la iniciativa: el brief, el PRD, la solución y los slices</span></li>
+    <li><b>Las skills que los escriben</b><span>grill-me para la entrevista, y /create-prd, /create-solution y /create-slices</span></li>
+    <li><b>Y debajo, OpenSpec</b><span>Las specs vivas y un change archivado por dentro</span></li>
+  </ol>
+</section>
+
+<!-- ===================== BLOQUE 3 ===================== -->
+<section class="slide section" data-block="3">
+  <div class="num">03</div>
+  <h2>Del problema <b>al tablero</b></h2>
+  <div class="time">20 minutos</div>
+  <div class="sub">Brief, entrevista, PRD, solución, slices e issues: los documentos reales del repositorio.</div>
+</section>
+
+<section class="slide" data-block="3">
+  <div class="kicker">El caso · 00-brief.md</div>
+  <h2 class="t">Gastos menores de <b>un equipo pequeño</b></h2>
+  <div class="two">
+    <ul class="b tight">
+      <li>Cada persona apunta sus gastos en su hoja o en papel</li>
+      <li>A fin de mes, alguien los junta a mano</li>
+      <li>La aprobación se pide por correo o de palabra</li>
+      <li>Para contabilidad, copiar y pegar</li>
+    </ul>
+    <div>
+      <div class="card hl"><h3>38 líneas. Ninguna solución.</h3><p>Ni pantallas, ni stack, ni funcionalidades. Termina con una declaración de método:</p></div>
+      <div class="quote mt" style="font-size:38px">Este brief no decide nada.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-block="3">
+  <div class="kicker">Del brief al PRD · grill-me</div>
+  <h2 class="t">Sin la entrevista <b>no hay PRD</b></h2>
+  <div class="grid g3">
+    <div class="card"><h3>El brief</h3><p>38 líneas escritas por una persona: el problema, quién lo sufre y qué sería un éxito. Ninguna decisión.</p></div>
+    <div class="card hl"><h3>grill-me</h3><p>Una skill pública que interroga a la persona pregunta a pregunta, hasta que no queda ninguna ambigüedad relevante.</p></div>
+    <div class="card"><h3>/create-prd</h3><p>Convierte las respuestas en 27 decisiones D-XX, cada una con su motivo y lo que descarta.</p></div>
+  </div>
+  <div class="callout mt">Las decisiones salen de las respuestas de la persona, <b>no de lo que el agente supone.</b></div>
+  <div class="small mt">grill-me es de mattpocock/skills: no se copia al repo, cada persona la instala en su perfil con <code>npx --no skills add mattpocock/skills --skill grill-me grilling -g</code></div>
+</section>
+
+<section class="slide" data-block="3">
+  <div class="kicker">Nivel 1 · 01-prd.md</div>
+  <h2 class="t"><b>27 decisiones</b>, cada una con lo que descarta</h2>
+  <table class="t">
+    <tr><th style="width:90px">D-XX</th><th>Lo que fija</th><th>Lo que descarta</th></tr>
+    <tr><td class="k">D-09</td><td>Ni fechas futuras, ni importes ≤ 0, ni gastos de más de 90 días</td><td>Sin antigüedad máxima · 30 o 60 días · límite por categoría</td></tr>
+    <tr><td class="k">D-10</td><td>Fecha real y periodo contable pueden ser distintos: un gasto de un mes cerrado va a un periodo abierto</td><td>Reabrir el mes · no permitir apuntarlo</td></tr>
+    <tr><td class="k">D-12</td><td>Un gasto nace Pendiente. No hay borrador</td><td>Un estado Borrador (borradores olvidados al cierre)</td></tr>
+    <tr><td class="k">D-15</td><td>Los meses se cierran en orden y sin Pendientes; un mes cerrado no se reabre</td><td>Arrastrar los pendientes al mes siguiente</td></tr>
+  </table>
+  <div class="callout mt">La columna de alternativas es la diferencia entre <b>decidir</b> y <b>desear</b>.</div>
+</section>
+
+<section class="slide" data-block="3">
+  <div class="kicker">Nivel 2 · 02-solution.md</div>
+  <h2 class="t">Qué se construye, y <b>cómo se comprueba</b></h2>
+  <div class="grid g4">
+    <div class="card"><h3>24 RF</h3><p>Requisitos funcionales, cada uno trazado a sus D-XX</p></div>
+    <div class="card"><h3>§4.1</h3><p>El contrato REST bajo <code>/api/v1</code></p></div>
+    <div class="card hl"><h3>Regla 6.7</h3><p>Un cambio de contrato pasa antes por la persona</p></div>
+    <div class="card"><h3>9 G-XX</h3><p>El gate común que todo change tiene que pasar</p></div>
+  </div>
+  <div class="lead mt2">Es la fuente de verdad que consultan los agentes. <em>No es perfecta, y no hace falta que lo sea.</em></div>
+</section>
+
+<section class="slide" data-block="3">
+  <div class="kicker">Nivel 3 · 03-slices.md</div>
+  <h2 class="t"><b>Nueve slices verticales</b>, cuatro cerrados</h2>
+  <table class="t">
+    <tr><th style="width:90px">Slice</th><th>Valor</th><th>Changes</th><th style="width:120px">Estado</th></tr>
+    <tr><td class="k">S-01</td><td>Instalar y entrar</td><td>3 changes · el bootstrap, el acceso y la contraseña</td><td>Cerrado</td></tr>
+    <tr><td class="k">S-02</td><td>Apuntar un gasto y ver los míos</td><td>2 changes</td><td>Cerrado</td></tr>
+    <tr><td class="k">S-03</td><td>Corregir o borrar un gasto Pendiente</td><td>1 change</td><td>Cerrado</td></tr>
+    <tr><td class="k">S-04</td><td>Aprobar y rechazar gastos</td><td>2 changes</td><td>Cerrado</td></tr>
+    <tr><td class="k">S-05 a S-09</td><td>Cuentas, revertir, cerrar el mes, exportar, totales</td><td>—</td><td>Pendiente</td></tr>
+  </table>
+  <div class="small mt">Cada slice tiene su gate. S-04-G1: un responsable que intenta aprobar su propio gasto recibe <code>403 OWN_EXPENSE</code>.</div>
+</section>
+
+<section class="slide" data-block="3">
+  <div class="kicker">El contraejemplo</div>
+  <h2 class="t">Horizontal frente a <b>vertical</b></h2>
+  <div class="grid g2">
+    <div class="card bad"><h3>Backlog horizontal</h3><p style="font-size:22px;line-height:1.7">Ticket 1: las capas<br>Ticket 2: la base de datos<br>Ticket 3: el esqueleto<br>Ticket 4: el CI<br><br><b>Nada que una persona pueda usar hasta el final.</b></p></div>
+    <div class="card hl"><h3>Slice vertical · S-01</h3><p style="font-size:22px;line-height:1.7">Instalar la aplicación<br>Entrar con la contraseña temporal<br>Cambiarla obligatoriamente<br>Salir y volver a entrar<br><br><b>Cada slice se puede usar, y se puede verificar solo.</b></p></div>
+  </div>
+</section>
+
+<section class="slide" data-block="3">
+  <div class="kicker">El tablero · GitHub vía MCP</div>
+  <h2 class="t">Un issue por slice, <b>una sub-issue por change</b></h2>
+  <div class="flow"><span class="h">#11 · S-04 Aprobar y rechazar</span></div>
+  <div class="grid g2" style="margin-left:60px">
+    <div class="card"><h3>#25 · add-expense-decisions</h3><p>Cerrada por la PR #43 (<code>Closes #25</code>)</p></div>
+    <div class="card"><h3>#26 · add-pending-review-list</h3><p>Cerrada por la PR #44, que cierra también el slice (<code>Closes #26</code>, <code>Closes #11</code>)</p></div>
+  </div>
+  <div class="lead mt2">El agente no mueve tarjetas: no tiene permiso, ni le hace falta. <em>El tablero se mueve solo con lo que el agente sí hace.</em></div>
+</section>
+
+<section class="slide dark" data-block="3">
+  <div class="kicker">Cuando la fuente tiene huecos</div>
+  <h2 class="t">El agente <b>para y pregunta</b></h2>
+  <div class="grid g2">
+    <div class="card"><h3>S-01 · dos huecos</h3><p>Ninguna capacidad para el arranque, ninguna ruta para un esqueleto. Resultado: <code>platform</code> y <code>GET /health</code>, escritos en la solución antes del código.</p></div>
+    <div class="card"><h3>S-03 · una contradicción</h3><p>El contrato decía <code>403</code> para un gasto ajeno; D-37 decía <code>404</code> para un miembro. Dos frases del mismo documento que nadie había cruzado.</p></div>
+  </div>
+  <div class="lead mt2">Los tres niveles no lo prevén todo. <em>El change es el último filtro.</em></div>
+</section>
+
+<section class="slide dark demo-slide" data-block="3">
+  <div class="kicker">Demo en el IDE</div>
+  <h2 class="t">Demo · <b>del problema al tablero</b></h2>
+  <ol class="steps">
+    <li><b>El producto funcionando</b><span>Entrar, apuntar un gasto y aprobarlo</span></li>
+    <li><b>Los documentos por dentro</b><span>D-10 en el PRD, la regla 6.7 de la solución y la tabla de progreso de los slices</span></li>
+    <li><b>El tablero</b><span>El issue #11 en GitHub con sus dos sub-issues, cada una cerrada por su PR</span></li>
+  </ol>
+</section>
+
+<!-- ===================== BLOQUE 4 ===================== -->
+<section class="slide section" data-block="4">
+  <div class="num">04</div>
+  <h2>Anatomía <b>del harness</b></h2>
+  <div class="time">25 minutos</div>
+  <div class="sub">Seis superficies, cada una con un archivo. Y la diferencia entre pedir e impedir.</div>
+</section>
+
+<section class="slide" data-block="4">
+  <div class="kicker">El agente nunca es la red de detección</div>
+  <h2 class="t"><b>Seis superficies</b>, seis artefactos</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Instrucciones</h3><p>Lo que lee en cada petición</p><span class="file">AGENTS.md</span></div>
+    <div class="card"><h3>Restricciones</h3><p>Lo que no puede romper</p><span class="file">config.yaml · hooks</span></div>
+    <div class="card"><h3>Feedback</h3><p>Lo que le avisa de que rompió algo</p><span class="file">lefthook · CI · SDD gate</span></div>
+    <div class="card"><h3>Memoria</h3><p>Lo que evita repetir un fallo</p><span class="file">docs/failures/ (19)<br>bitácora · MEMORY.md</span></div>
+    <div class="card"><h3>Evaluación</h3><p>Lo que prueba el comportamiento</p><span class="file">tests · verify · VALIDATION.md</span></div>
+    <div class="card"><h3>Gobernanza</h3><p>Por qué las cosas son así</p><span class="file">docs/decisions/ · archive/</span></div>
+  </div>
+</section>
+
+<section class="slide" data-block="4">
+  <div class="kicker">La idea que vertebra el harness</div>
+  <h2 class="t">Pedir frente a <b>impedir</b></h2>
+  <div class="grid g2">
+    <div class="card"><h3>Instrucción · probabilística</h3><p style="font-size:22px">«Do not read or write <code>.env</code>.»<br><br>Escrita en <code>AGENTS.md</code>. El agente la sigue casi siempre.</p></div>
+    <div class="card hl"><h3>Guardarraíl · determinista</h3><p style="font-size:22px">Un hook <code>PreToolUse</code> que bloquea la herramienta antes de que se ejecute.<br><br>No depende de que el agente se acuerde.</p></div>
+  </div>
+  <div class="callout mt">Lo importante está dos veces: escrito para que el agente lo sepa, y en un guardarraíl para cuando lo olvide.</div>
+</section>
+
+<section class="slide" data-block="4">
+  <div class="kicker">Lo descubrimos en la notebook del curso</div>
+  <h2 class="t">Mismo comando, dos herramientas, <b>dos resultados</b></h2>
+  <div class="grid g2">
+    <div class="term"><span class="dim"># herramienta Bash</span>
+<span class="p">$</span> git push --dry-run
+<span class="err">Blocked by repository hook:
+agents never push.</span></div>
+    <div class="term"><span class="dim"># herramienta PowerShell</span>
+<span class="p">PS&gt;</span> git push --dry-run
+<span class="y">(se ejecuta: ningún hook lo frena)</span></div>
+  </div>
+  <div class="lead mt">El matcher solo vigilaba Bash. Tampoco Grep, que puede leer <code>.env</code>. <em>Un hook que no cubre todas las herramientas es una regla aspiracional.</em></div>
+</section>
+
+
+<section class="slide" data-block="4">
+  <div class="kicker">Contexto y tokens</div>
+  <h2 class="t">Cada cosa se carga <b>cuando hace falta</b></h2>
+  <div class="grid g3">
+    <div class="card"><h3>Siempre · AGENTS.md</h3><p>Va en cada petición, así que es corto: reglas y comandos. El contexto del proyecto vive en config.yaml.</p></div>
+    <div class="card"><h3>Bajo demanda · skills</h3><p>Procedimientos que solo se cargan al invocarlos, y por eso pueden ser largos: <code>/create-slices</code>, <code>/openspec-propose</code>.</p></div>
+    <div class="card hl"><h3>Por consulta · codegraph</h3><p>Un índice del código: devuelve en una llamada lo que costaría varias lecturas de archivos, y gasta menos tokens.</p></div>
+  </div>
+  <div class="callout mt">No sobrevender: codegraph trajo el código en una llamada, pero las relaciones las dedujo el agente, y añadió dos archivos que no venían al caso. <b>Ahorra lecturas; no sustituye el criterio.</b></div>
+</section>
+
+<section class="slide" data-block="4">
+  <div class="kicker">Herramientas del agente</div>
+  <h2 class="t">Cada herramienta, <b>atada</b></h2>
+  <table class="t compact">
+    <tr><th style="width:19%">Herramienta</th><th style="width:27%">Para qué</th><th style="width:27%">Cómo se ata</th><th>Lo que pasó</th></tr>
+    <tr><td class="k">MCP de GitHub</td><td>Crear issues y sub-issues del tablero</td><td>Token por variable de entorno; solo issues y PR</td><td>No llega a los Projects: el tablero se mueve solo</td></tr>
+    <tr><td class="k">MCP de Playwright</td><td>Probar la interfaz en las tareas <code>[MANUAL]</code></td><td>Versión fijada y solo <code>localhost</code></td><td>Traía 25 herramientas; una ejecuta código: bloqueada</td></tr>
+    <tr><td class="k">codegraph</td><td>Preguntas de estructura sin leer archivo a archivo</td><td>Versión fijada, telemetría apagada, nunca por <code>npx</code></td><td>Una llamada en vez de varias lecturas</td></tr>
+    <tr><td class="k">OpenSpec</td><td>El ciclo de cada change</td><td>Versión fijada, siempre por <code>npx --no-install</code></td><td>Un global de otra versión fallaba en silencio</td></tr>
+  </table>
+  <div class="callout mt">Añadir una herramienta al agente es <b>auditar todo lo que expone</b>: versión, permisos y valores por defecto.</div>
+</section>
+
+<section class="slide dark demo-slide" data-block="4">
+  <div class="kicker">Demo en el IDE</div>
+  <h2 class="t">Demo · <b>el harness por dentro</b></h2>
+  <ol class="steps">
+    <li><b>Una superficie, un archivo</b><span>AGENTS.md, config.yaml, un hook y docs/failures/</span></li>
+    <li><b>Pedir frente a impedir</b><span>En Claude Code: leer .env, hacer git push y ejecutar npx prettier</span></li>
+    <li><b>Tres bloqueos</b><span>Los hooks lo impiden antes de que la herramienta se ejecute</span></li>
+  </ol>
+</section>
+
+<!-- ===================== BLOQUE 5 ===================== -->
+<section class="slide section" data-block="5">
+  <div class="num">05</div>
+  <h2><b>Seguridad</b></h2>
+  <div class="time">10 minutos</div>
+  <div class="sub">Tres riesgos concretos y lo que hace el repo con cada uno.</div>
+</section>
+
+<section class="slide" data-block="5">
+  <div class="kicker">1 · Proteger el harness y el CI</div>
+  <h2 class="t">Cuatro jobs en el CI. <b>Dos exigidos.</b></h2>
+  <div class="term">PR #36 mergeada ........................ 22:46:03
+«Product build and tests» termina ......... 22:46:16   <span class="err">(+13 s)</span></div>
+  <div class="lead mt">El ruleset de <code>main</code> solo exigía dos checks: el de producto nació después y nadie lo añadió. <em>Añadir un check al CI no lo convierte en un gate.</em></div>
+  <div class="small mt">Además: CODEOWNERS sobre el harness · permisos mínimos en los workflows · actions fijadas por SHA. (FAIL-0007)</div>
+</section>
+
+<section class="slide" data-block="5">
+  <div class="kicker">2 · MCP y prompt injection</div>
+  <h2 class="t">Un MCP trae <b>más herramientas</b> de las que pides</h2>
+  <div class="grid g2">
+    <div class="card bad"><h3>browser_run_code_unsafe</h3><p>Una de las 25 herramientas del MCP de Playwright, activada por defecto: ejecuta JavaScript arbitrario en el proceso del servidor. El hook la bloquea siempre.</p></div>
+    <div class="card bad"><h3>El navegador ve más de lo que debe</h3><p>Una contraseña escrita en su ventana llegó al agente en la siguiente instantánea, y el agente intentó usarla. Lo frenó el clasificador, no el harness. (FAIL-0006)</p></div>
+  </div>
+  <div class="callout mt"><b>Lethal trifecta:</b> datos privados + contenido no confiable + capacidad de enviar fuera. Con las tres, el riesgo no es teórico.</div>
+</section>
+
+<section class="slide" data-block="5">
+  <div class="kicker">3 · Cadena de suministro y slopsquatting</div>
+  <h2 class="t">Cada dependencia, <b>justificada y fijada</b></h2>
+  <div class="grid g3">
+    <div class="card"><h3><code>latest</code> era una RC</h3><p>Al comprobar el paquete, <code>prisma@latest</code> apuntaba a <code>8.0.0-rc.42</code>. Se fijó la estable.</p></div>
+    <div class="card"><h3>El audit cazó un ReDoS</h3><p>Una dependencia transitiva con severidad alta. Se arregló la dependencia, no el umbral.</p></div>
+    <div class="card"><h3><code>npx</code> descarga</h3><p>El agente ejecutó un formateador que el repo no tiene. Hoy un hook lo impide. (FAIL-0017)</p></div>
+  </div>
+  <div class="lead mt2"><em>Ninguno se resolvió pidiéndole al agente que tuviera cuidado.</em></div>
+</section>
+
+<section class="slide dark demo-slide" data-block="5">
+  <div class="kicker">Demo en el IDE</div>
+  <h2 class="t">Demo · <b>la seguridad en el repo</b></h2>
+  <ol class="steps">
+    <li><b>El ruleset de main</b><span>En GitHub, «main protegida» con los cuatro checks exigidos</span></li>
+    <li><b>Versiones exactas</b><span>package.json sin ^ ni ~, y el check que lo vigila</span></li>
+    <li><b>El guardián del navegador</b><span>guard-browser.mjs y los tests que bloquean URLs externas y file://</span></li>
+  </ol>
+</section>
+
+<!-- ===================== BLOQUE 6 ===================== -->
+<section class="slide section" data-block="6">
+  <div class="num">06</div>
+  <h2>Un change <b>de punta a punta</b></h2>
+  <div class="time">20 minutos</div>
+  <div class="sub"><code style="background:rgba(255,255,255,.12);color:#fff">add-expense-decisions</code>: aprobar y rechazar un gasto ajeno. S-04, sub-issue #25, PR #43.</div>
+</section>
+
+<section class="slide" data-block="6">
+  <div class="kicker">Antes de escribir la propuesta</div>
+  <h2 class="t"><b>Siete preguntas</b>, una por vez</h2>
+  <div class="two">
+    <ul class="b tight">
+      <li>Qué interfaz entrega este change</li>
+      <li>Qué responden <code>approve</code> y <code>reject</code></li>
+      <li>Qué recibe un miembro: <code>403</code> antes de mirar el gasto</li>
+      <li>Los códigos del motivo de rechazo</li>
+      <li><b>¿Se decide sobre lo que se ha visto?</b></li>
+      <li>El orden de los errores</li>
+      <li>Aprobar en un toque, sin confirmación</li>
+    </ul>
+    <div class="card hl"><h3>Una decisión heredada</h3><p><code>updatedAt</code> en el cuerpo y <code>409 EXPENSE_CHANGED</code>: el change de S-03 la había dejado escrita para este en su «Out of scope», y el agente la recuperó de ese archivo.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-block="6">
+  <div class="kicker">Los artefactos</div>
+  <h2 class="t">Una pregunta <b>por artefacto</b></h2>
+  <div class="grid g4">
+    <div class="card"><h3>proposal.md</h3><p><b>Por qué.</b> Problema, alcance, «Out of scope» y «Documentos de la iniciativa»: qué cambia de las fuentes.</p></div>
+    <div class="card"><h3>design.md</h3><p><b>Cómo.</b> D-XX con alternativas y riesgos, y un diagrama Mermaid porque una regla lo exige.</p></div>
+    <div class="card"><h3>specs/</h3><p><b>Qué.</b> Escenarios WHEN/THEN. Una capacidad nueva: <code>approvals</code>.</p></div>
+    <div class="card"><h3>tasks.md</h3><p><b>En qué orden.</b> RED antes que GREEN, tareas <code>[MANUAL]</code>, verify y la firma al final.</p></div>
+  </div>
+  <div class="flow mt2"><span>…</span><i>→</i><span class="h">suite + hooks de commit</span><i>→</i><span class="h">verify</span><i>→</i><span class="h">borrador de VALIDATION.md</span><i>→</i><span class="gate">firma de la persona</span></div>
+</section>
+
+<section class="slide" data-block="6">
+  <div class="kicker">La evidencia · VALIDATION.md</div>
+  <h2 class="t">Diez secciones. <b>La décima no es del agente.</b></h2>
+  <div class="grid g3">
+    <div class="card"><h3>§4 · Decisiones del apply</h3><p>Nueve decisiones pequeñas que la spec no fijaba, a la vista de quien firma.</p></div>
+    <div class="card"><h3>§7 · Verify</h3><p>Cuatro hallazgos menores. La persona decidió corregir los cuatro antes de archivar.</p></div>
+    <div class="card"><h3>§8 · Limitaciones</h3><p>Los botones, solo con tests de componente: la prueba manual del flujo pasa al change siguiente.</p></div>
+  </div>
+  <div class="card hl mt" style="max-width:760px"><h3>§10 · Firma</h3><p style="font-family:var(--mono);font-size:18px">Firmado por: facundo santillo alarcon<br>Fecha: 2026-12-09<br>[x] Confirmo que he revisado la evidencia y que el comportamiento es correcto.</p></div>
+</section>
+
+
+<section class="slide" data-block="6">
+  <div class="kicker">El primer change con código · PR #33</div>
+  <h2 class="t">Un commit de archivado <b>entre el rojo y el verde</b></h2>
+  <div class="grid g2">
+    <div class="term"><span class="dim">Ejecución 1 · commit 32224aa</span>
+<span class="ok">✓ Product build and tests</span>
+<span class="ok">✓ Harness checks</span>
+<span class="ok">✓ Dependency review</span>
+<span class="err">✗ SDD gate</span>
+<span class="err">  src/backend/api/app.ts and 33 more</span></div>
+    <div class="term"><span class="dim">Ejecución 2 · commit 68c7ef0</span>
+<span class="ok">✓ Product build and tests</span>
+<span class="ok">✓ Harness checks</span>
+<span class="ok">✓ Dependency review</span>
+<span class="ok">✓ SDD gate</span>
+<span class="dim">  archivado en la misma PR</span></div>
+  </div>
+  <div class="callout mt">El gate no juzga si el código es bueno. Comprueba que entra junto con su change validado y firmado. <b>Los hooks se pueden saltar; el gate, no.</b></div>
+</section>
+
+<section class="slide dark demo-slide" data-block="6">
+  <div class="kicker">Demo en el IDE</div>
+  <h2 class="t">Demo · <b>el change y el gate</b></h2>
+  <ol class="steps">
+    <li><b>El change archivado</b><span>add-expense-decisions: proposal, design, specs, tasks y VALIDATION.md firmado</span></li>
+    <li><b>El gate, en rojo</b><span>Código sin change en una rama de usar y tirar</span></li>
+    <li><b>El gate, en verde</b><span>La PR #43 en GitHub con sus cuatro checks</span></li>
+  </ol>
+</section>
+
+<!-- ===================== BLOQUE 7 ===================== -->
+<section class="slide section" data-block="7">
+  <div class="num">07</div>
+  <h2>El harness <b>evoluciona</b></h2>
+  <div class="time">25 minutos</div>
+  <div class="sub">Un harness no se instala: aprende. Cuatro historias y una curva.</div>
+</section>
+
+<section class="slide" data-block="7">
+  <div class="kicker">git log --oneline --decorate --simplify-by-decoration</div>
+  <h2 class="t">La historia <b>en diez líneas</b></h2>
+  <div class="tl">
+    <div class="row h"><span class="sha">8c4bf2e</span><span class="tg">harness-v1.5.0</span><span>lo que enseñó el slice S-04</span></div>
+    <div class="row s"><span class="sha">263450d</span><span class="tg">slice-S-04</span><span>aprobar y rechazar gastos</span></div>
+    <div class="row h"><span class="sha">f53d290</span><span class="tg">harness-v1.4.0</span><span>lo que enseñó el slice S-03</span></div>
+    <div class="row s"><span class="sha">84380b3</span><span class="tg">slice-S-03</span><span>corregir o borrar un gasto Pendiente</span></div>
+    <div class="row h"><span class="sha">ed99e1c</span><span class="tg">harness-v1.3.0</span><span>lo que enseñó el slice S-02</span></div>
+    <div class="row s"><span class="sha">2e2970f</span><span class="tg">slice-S-02</span><span>apuntar un gasto y ver los míos</span></div>
+    <div class="row h"><span class="sha">427efb4</span><span class="tg">harness-v1.2.0</span><span>lo que enseñó el slice S-01</span></div>
+    <div class="row s"><span class="sha">0b7ccda</span><span class="tg">slice-S-01</span><span>instalar y entrar</span></div>
+    <div class="row h"><span class="sha">be6bf61</span><span class="tg">harness-v1.1.0</span><span>sub-issue y PR por change · punto de partida</span></div>
+    <div class="row h"><span class="sha">3a274b9</span><span class="tg">harness-v1.0.0</span><span>el harness inicial, sin producto</span></div>
+  </div>
+</section>
+
+<section class="slide dark" data-block="7">
+  <div class="kicker">ADR-0001 · al cerrar S-01</div>
+  <h2 class="t">«Corregir» la versión inicial, o <b>dejar que evolucione</b></h2>
+  <div class="grid g2">
+    <div class="card"><h3>Lo que se propuso</h3><p>Tratar lo aprendido como correcciones y mover el tag <code>harness-v1.1.0</code>, para que el punto de partida pareciera perfecto.</p></div>
+    <div class="card"><h3>Lo que se decidió</h3><p>Un tag <code>slice-S-XX</code> por slice cerrado, una PR del harness con lo que enseñó y una versión minor nueva. Ningún tag se vuelve a mover.</p></div>
+  </div>
+  <div class="lead mt2">Un tag movido borra la historia de cómo mejoró el harness. <em>Un tag nuevo la deja a la vista.</em></div>
+</section>
+
+<section class="slide" data-block="7">
+  <div class="kicker">Historia 1 · FAIL-0002 → FAIL-0014</div>
+  <h2 class="t">Preguntar, y <b>no extender lo preguntado</b></h2>
+  <div class="grid g3">
+    <div class="card bad"><h3>S-01</h3><p>El agente añadió tres códigos de error al contrato sin preguntar: le parecían un detalle. Pregunta bien cuando una regla nombra el caso.</p></div>
+    <div class="card"><h3>v1.2.0 → S-02, S-03</h3><p>Empezó a preguntar… y extendía las respuestas a campos que la pregunta no nombraba, como «decidido por la persona».</p></div>
+    <div class="card hl"><h3>v1.4.0 → S-04</h3><p>Solo es decisión de la persona lo que una pregunta nombró exactamente. En S-04, funcionó.</p></div>
+  </div>
+  <div class="callout red mt">Una atribución falsa en un artefacto archivado es peor que un silencio: ya no se puede corregir.</div>
+</section>
+
+<section class="slide" data-block="7">
+  <div class="kicker">Historia 2 · FAIL-0009</div>
+  <h2 class="t"><b>Dos puntos</b> que anularon una guía entera</h2>
+  <div class="term">operations:
+  apply:
+    guidance:
+      - …or a behaviour in the specs is a gap<span class="err">: </span>stop and ask.
+<span class="y">Guidance for operation 'apply' must be an array of strings, ignoring this operation's guidance</span></div>
+  <div class="grid g2 mt">
+    <div class="card bad"><h3>Por qué nada lo cazó</h3><p>Los checks validaban el archivo, no a su consumidor. Y el aviso salía en cada comando: acabó siendo ruido.</p></div>
+    <div class="card hl"><h3>La prevención</h3><p>Un check que le pregunta a la CLI de OpenSpec si lee cada regla. Y una norma: un aviso que dice que ignora algo es un hallazgo.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-block="7">
+  <div class="kicker">Historia 3 · FAIL-0011 → FAIL-0016</div>
+  <h2 class="t">De procedimiento <b>a comando</b></h2>
+  <div class="two">
+    <div>
+      <div class="lead" style="font-size:24px">En Windows, al parar la app en segundo plano, <code>tsx</code> y Vite seguían escuchando en 3000 y 5173. <b>Cinco veces.</b></div>
+      <ul class="b tight mt">
+        <li>v1.3.0: escribir en <code>AGENTS.md</code> cómo limpiarlos. El síntoma siguió.</li>
+        <li>v1.4.0: <code>npm run stop</code>. Solo para los procesos de esta carpeta, nunca los de otra.</li>
+      </ul>
+    </div>
+    <div class="term"><span class="p">$</span> npm run stop
+[stop] Parando el PID 12092 (puerto 5173) y sus procesos hijos…
+[stop] Parando el PID 32308 (puerto 3000) y sus procesos hijos…
+<span class="ok">[stop] Puertos 3000 y 5173 libres.</span></div>
+  </div>
+  <div class="callout mt">Una prevención también se evalúa: si el síntoma sigue, era un procedimiento, no un arreglo.</div>
+</section>
+
+<section class="slide" data-block="7">
+  <div class="kicker">Historia 4 · la cuarta vuelta</div>
+  <h2 class="t">Cinco propuestas, <b>tres prevenciones</b></h2>
+  <table class="t">
+    <tr><th>Hallazgo de S-04</th><th>Lo que decidió la persona</th></tr>
+    <tr><td>El agente tomó el apply como aprobación de la propuesta</td><td><b>Era correcto.</b> Se escribe en <code>AGENTS.md</code>; no es un fallo</td></tr>
+    <tr><td>Arrancó con el <code>AGENTS.md</code> de la versión anterior</td><td><b>Error humano</b>: no recargar la ventana. Sin hook</td></tr>
+    <tr><td>Ejecutó un formateador que el repo no tiene</td><td>Prettier tocaba 67 de 153 archivos de producto, y <b>el gate no lo deja sin un change</b>. Se bloquea <code>npx</code></td></tr>
+    <tr><td>Tests sin mirar los vecinos · un slice partido sin camino</td><td>Dos reglas nuevas (FAIL-0018, FAIL-0019)</td></tr>
+  </table>
+  <div class="lead mt"><em>El harness no crece por acumulación.</em></div>
+</section>
+
+<section class="slide" data-block="7">
+  <div class="kicker">Fallos nuevos por slice</div>
+  <h2 class="t">Los errores <b>dejan de repetirse</b></h2>
+  <div class="curve">
+    <div class="col"><span>8</span><div class="bar" style="height:100%"></div></div>
+    <div class="col"><span>5</span><div class="bar" style="height:62.5%"></div></div>
+    <div class="col"><span>3</span><div class="bar" style="height:37.5%"></div></div>
+    <div class="col"><span>3</span><div class="bar" style="height:37.5%"></div></div>
+  </div>
+  <div class="curve-l"><div>S-01 → v1.2.0</div><div>S-02 → v1.3.0</div><div>S-03 → v1.4.0</div><div>S-04 → v1.5.0</div></div>
+</section>
+
+<section class="slide" data-block="7">
+  <div class="kicker">Dónde se queda lo aprendido</div>
+  <h2 class="t">Tres memorias, <b>tres alcances</b></h2>
+  <div class="grid g3">
+    <div class="card"><h3>La memoria del agente</h3><p>MEMORY.md: lo que aprende de cada persona y cada sesión, como leer un archivo entero antes de editarlo o el ritual de los tags. No se versiona y se desfasa: guardaba que el push valía con una orden.</p></div>
+    <div class="card"><h3>La bitácora</h3><p>Lo que pasó en cada change, con su evidencia. Ahí se ven los patrones: lo que se repite cuatro veces deja de ser un accidente. Se partió por slice cuando dejó de caber en una lectura del agente.</p></div>
+    <div class="card hl"><h3>docs/failures/</h3><p>Lo que se convierte en regla: causa raíz y prevención obligatoria. Versionada, revisada en una PR y vigilada por un check. La única que comparte todo el equipo.</p></div>
+  </div>
+  <div class="callout mt">Lo que solo está en la memoria del agente <b>no lo ve nadie más</b>: un aprendizaje se queda cuando llega a docs/failures.</div>
+</section>
+
+<section class="slide" data-block="7">
+  <div class="kicker">La cadena</div>
+  <h2 class="t">De lo que pasa <b>a una versión nueva</b></h2>
+  <div class="flow tight"><span>algo pasa en un change</span><i>→</i><span>bitácora</span><i>→</i><span class="h">docs/failures/FAIL-NNNN</span><i>→</i><span>PR del harness</span><i>→</i><span class="h">harness-vX.Y.0</span></div>
+  <div class="grid g2 mt2">
+    <div class="card"><h3>Señales de un harness vivo</h3><p>Las prevenciones se usan · una prevención vigila a la siguiente · las reglas se vuelven comandos · el harness corrige sus propios bugs · la persona filtra.</p></div>
+    <div class="card bad"><h3>Señales de decadencia</h3><p>Checks que nunca se han puesto en rojo · un <code>AGENTS.md</code> que contradice a un hook · comandos que ya no existen · avisos que nadie lee.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-block="7">
+  <div class="kicker">Dónde entra la persona</div>
+  <h2 class="t">Lo que <b>ningún check</b> puede hacer</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Responde</h3><p>Decenas de preguntas con panel, y a veces elige contra la recomendación.</p></div>
+    <div class="card"><h3>Resuelve</h3><p>Huecos y contradicciones de las fuentes aprobadas.</p></div>
+    <div class="card"><h3>Decide</h3><p>Qué hallazgos del verify se corrigen y cuáles se archivan a sabiendas.</p></div>
+    <div class="card hl"><h3>Firma</h3><p>Cada <code>VALIDATION.md</code>, y responde de su evidencia.</p></div>
+    <div class="card hl"><h3>Filtra</h3><p>Qué aprendizajes merecen cambiar el harness.</p></div>
+    <div class="card"><h3>Empuja</h3><p>El agente nunca hace <code>git push</code>: lo hace la persona.</p></div>
+  </div>
+</section>
+
+<section class="slide dark demo-slide" data-block="7">
+  <div class="kicker">Demo en el IDE</div>
+  <h2 class="t">Demo · <b>la historia en el repo</b></h2>
+  <ol class="steps">
+    <li><b>Los tags</b><span>git log con cada slice y su versión del harness</span></li>
+    <li><b>Un fallo con su prevención</b><span>FAIL-0009: los dos puntos que anularon una guía</span></li>
+    <li><b>La prevención en acción</b><span>El check que pregunta a OpenSpec si lee cada regla</span></li>
+  </ol>
+</section>
+
+<section class="slide dark mid" data-block="7">
+  <div class="quote">No hay harness perfecto. <b>El harness bueno es el que evoluciona con el código.</b></div>
+  <div class="lead mt2">Con las necesidades que van surgiendo, y con los errores que comete el agente.</div>
+</section>
+
+<!-- ===================== BLOQUE 8 ===================== -->
+<section class="slide section" data-block="8">
+  <div class="num">08</div>
+  <h2><b>Preguntas</b></h2>
+  <div class="time">30 minutos</div>
+</section>
+
+<section class="slide" data-block="8">
+  <div class="kicker">El repo es vuestro</div>
+  <h2 class="t">Cómo recorrerlo <b>por vuestra cuenta</b></h2>
+  <ul class="b">
+    <li>Empezad por <code>harness-v1.1.0</code>: el punto de partida, sin producto</li>
+    <li>Seguid los tags en orden: cada slice, y lo que enseñó al harness</li>
+    <li>Leed cada <code>FAIL-NNNN</code> junto a la PR que lo introdujo</li>
+    <li>Abrid un change archivado y su <code>VALIDATION.md</code></li>
+  </ul>
+  <div class="callout mt2"><code>github.com/facusantillo/taller-sdd-monlau</code></div>
+</section>
+
+<section class="slide cover" data-block="8" data-foot=" ">
+  <h1 class="closing">Si el agente ya programa,<br><b>¿para qué sigue haciendo falta saber programar?</b></h1>
+  <div class="sub">Gracias.</div>
+  <div class="bars" aria-hidden="true"><span style="height:22%"><i>v1.0</i></span><span style="height:36%"><i>v1.1</i></span><span style="height:52%"><i>v1.2</i></span><span style="height:66%"><i>v1.3</i></span><span style="height:82%"><i>v1.4</i></span><span style="height:100%"><i>v1.5</i></span></div>
+  <div class="meta">Facundo Santillo Alarcón · Monlau · Máster de IA y Big Data</div>
+</section>
+
+</div>
+<div id="progress"></div>
+<div id="blackout"></div>
+<div id="help">P presentador · F pantalla completa · B negro</div>
+<script src="../assets/deck.js"></script>
+</body>
+</html>

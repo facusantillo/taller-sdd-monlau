@@ -29,3 +29,6 @@ src/backend/infrastructure/prisma/generated/
 .DS_Store
 Thumbs.db
 *.log
+
+# Herramienta de diseño del autor (Impeccable): configuración y capturas locales
+.impeccable/

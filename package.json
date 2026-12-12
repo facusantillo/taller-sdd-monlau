@@ -23,6 +23,7 @@
     "graph:init": "node scripts/codegraph.mjs init --yes",
     "graph": "node scripts/codegraph.mjs",
     "dev": "node scripts/dev.mjs",
+    "demo": "npm run db:migrate && tsx --env-file=.env scripts/demo-seed.mts --reset && npm run dev",
     "e2e:db": "node scripts/e2e-db.mjs",
     "stop": "node scripts/stop-dev.mjs",
     "db:up": "docker compose up -d db",

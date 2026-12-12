@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Del problema al código · CFGS DAM/DAW</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/deck.css">
+<script>
+window.DECK = {
+  title: "Del problema al código",
+  start: "15:30",
+  blocks: [
+    { n: 1, name: "La pregunta", min: 5 },
+    { n: 2, name: "El Vibe Coding", min: 12 },
+    { n: 3, name: "El camino", min: 10 },
+    { n: 4, name: "Del problema al PRD", min: 25 },
+    { n: 5, name: "Del PRD al código", min: 30 },
+    { n: 6, name: "La red", min: 10 },
+    { n: 7, name: "Cierre y preguntas", min: 20 }
+  ]
+};
+</script>
+</head>
+<body>
+<div id="deck">
+
+<section class="slide cover" data-block="1" data-foot=" ">
+  <div class="kicker">Spec-Driven Development</div>
+  <h1>Del problema<br><b>al código</b></h1>
+  <div class="sub">Cómo se construye una aplicación con agentes de IA cuando alguien tiene que responder por ella.</div>
+  <div class="bars path" aria-hidden="true"><span style="height:26%"><i>brief</i></span><span style="height:44%"><i>PRD</i></span><span style="height:62%"><i>solución</i></span><span style="height:80%"><i>slices</i></span><span style="height:100%"><i>código</i></span></div>
+  <div class="meta">CFGS DAM y DAW · Monlau · 11 de diciembre de 2026<br>Facundo Santillo Alarcón</div>
+</section>
+
+<!-- ===================== 1 · LA PREGUNTA ===================== -->
+<section class="slide section" data-block="1">
+  <div class="num">01</div>
+  <h2>La <b>pregunta</b></h2>
+  <div class="time">5 minutos</div>
+  <div class="sub">Una votación para empezar.</div>
+</section>
+
+<section class="slide dark mid" data-block="1">
+  <div class="quote">Si el agente ya programa, <b>¿para qué sigue haciendo falta saber programar?</b></div>
+  <div class="lead mt2">A mano alzada: ¿hará falta dentro de cinco años?<br>Sí · No · No lo sé</div>
+</section>
+
+<!-- ===================== 2 · MARCOS ===================== -->
+<section class="slide section" data-block="2">
+  <div class="num">02</div>
+  <h2>El <b>Vibe Coding</b></h2>
+  <div class="time">12 minutos</div>
+  <div class="sub">Pedirle código a la IA y aceptar lo que salga. Un caso real.</div>
+</section>
+
+<section class="slide" data-block="2">
+  <div class="kicker">Caso real · anonimizado · marzo a noviembre</div>
+  <h2 class="t">Un coach, una web de reservas <b>y un alcance por escrito</b></h2>
+  <div class="grid g3">
+    <div class="card"><h3>El punto de partida</h3><p>Marcos, coach de nutrición y entrenamiento. Una página de Carrd con el botón cortado en móvil, y las citas, a mano por WhatsApp.</p></div>
+    <div class="card"><h3>El brief</h3><p>Criterio de éxito: «reservar en menos de 60 segundos». Y cinco «no es»: ni CRM, ni pagos, ni área de clientes, ni app móvil, ni seguimiento de planes.</p></div>
+    <div class="card"><h3>Las decisiones</h3><p>Next.js «cuando el HTML duela, no antes». Siete fases con un agente. Vercel y Supabase, para que no dependa de nadie.</p></div>
+  </div>
+  <div class="callout mt"><b>27 de noviembre, el traspaso:</b> checklist de 9 fases, migraciones versionadas, README, secretos rotados y todas las cuentas a su nombre.</div>
+</section>
+
+<section class="slide" data-block="2">
+  <div class="kicker">Caso real · del 27 de noviembre al 7 de diciembre</div>
+  <h2 class="t">Once días después, <b>solo con IA</b></h2>
+  <div class="grid g4 statcards">
+    <div class="card hl"><b>30.734</b><p>líneas de TypeScript. Eran 3.772.</p></div>
+    <div class="card"><b>28</b><p>migraciones de base de datos. Eran 2.</p></div>
+    <div class="card"><b>245</b><p>commits. Solo 3 son merges.</p></div>
+    <div class="card grey"><b>0</b><p>tests, y ningún CI que valide tipos, lint o build.</p></div>
+  </div>
+  <ul class="b tight mt2">
+    <li>Casi todo directo a <code>master</code>, y cada push despliega en producción</li>
+    <li>44 commits el 28 de noviembre</li>
+    <li>El código lleva comentarios de «revisión de Codex»: se escribió y se revisó con IA</li>
+  </ul>
+</section>
+
+<section class="slide" data-block="2">
+  <div class="kicker">Caso real · el alcance</div>
+  <h2 class="t">Lo que el brief decía que no era, <b>y lo que hay</b></h2>
+  <table class="t">
+    <tr><th style="width:36%">El brief decía que no era…</th><th>A 7 de diciembre</th></tr>
+    <tr><td class="k">Un CRM</td><td>Panel de clientes con fichas, documentos, informes y embudo de leads</td></tr>
+    <tr><td class="k">Un área de clientes</td><td>App de clientes con login, progreso, entrenos y dietas</td></tr>
+    <tr><td class="k">Una app móvil</td><td>APK de Android, app de escritorio y un script para iPhone</td></tr>
+    <tr><td class="k">Seguimiento de planes</td><td>Registro de entrenos, récords e informes en PDF</td></tr>
+    <tr><td class="k">Gestión de pagos</td><td>Sin pagos integrados, pero con un plan «Premium» y videollamadas</td></tr>
+    <tr><td class="k">(no estaba en el brief)</td><td>Datos de salud: peso, composición corporal, ciclo menstrual y fotos corporales</td></tr>
+  </table>
+</section>
+
+<section class="slide" data-block="2">
+  <div class="kicker">Caso real · la auditoría</div>
+  <h2 class="t">Parece bien hecho. <b>Nadie puede demostrarlo.</b></h2>
+  <div class="grid g2">
+    <div class="card bad"><h3>Sin pruebas</h3><p>30.734 líneas y 0 tests. Cada cambio es una apuesta.</p></div>
+    <div class="card bad"><h3>Sin revisión</h3><p>Casi todo directo a producción. La IA se revisaba a sí misma.</p></div>
+    <div class="card bad"><h3>Sin alcance</h3><p>Acabó siendo casi todo lo que el brief decía que no era.</p></div>
+    <div class="card bad"><h3>Sin responsable</h3><p>Datos de salud, sin una política de privacidad publicada.</p></div>
+  </div>
+  <div class="callout mt">La IA escribe código que convence. <b>Saber si funciona sigue siendo trabajo vuestro.</b></div>
+</section>
+
+<section class="slide" data-block="2">
+  <div class="kicker">Garbage in, garbage out</div>
+  <h2 class="t">La IA es <b>un coeficiente</b></h2>
+  <div class="formula"><span>Lo que sabes</span><i>×</i><span class="h">IA</span><i>=</i><span>Lo que entregas</span></div>
+  <div class="grid g3">
+    <div class="card"><h3>Si sabes qué pedir</h3><p>Te multiplica: llegas más lejos y antes.</p></div>
+    <div class="card"><h3>Si lo pides a medias</h3><p>Multiplica los huecos: los rellena con suposiciones que suenan bien.</p></div>
+    <div class="card"><h3>Si no sabes comprobarlo</h3><p>No te avisa: lo que está mal tiene el mismo aspecto que lo que está bien.</p></div>
+  </div>
+  <div class="callout mt"><b>Si entra basura, sale basura,</b> y con la IA sale bien presentada.</div>
+</section>
+
+<!-- ===================== 3 · EL CAMINO ===================== -->
+<section class="slide section" data-block="3">
+  <div class="num">03</div>
+  <h2>El <b>camino</b></h2>
+  <div class="time">10 minutos</div>
+  <div class="sub">De una idea a una línea de código: los pasos y cómo se llaman.</div>
+</section>
+
+<section class="slide" data-block="3">
+  <div class="kicker">Antes de escribir código</div>
+  <h2 class="t">Del problema al código, <b>en seis pasos</b></h2>
+  <table class="t">
+    <tr><th style="width:21%">Paso</th><th style="width:46%">La pregunta que responde</th><th>Dónde queda</th></tr>
+    <tr><td class="k">1. Brief</td><td>¿Qué duele y a quién?</td><td><code>00-brief.md</code></td></tr>
+    <tr><td class="k">2. Entrevista</td><td>¿Qué no habíamos pensado?</td><td>En las respuestas, con <code>/grill-me</code></td></tr>
+    <tr><td class="k">3. PRD</td><td>¿Qué decidimos, y qué descartamos?</td><td><code>01-prd.md</code></td></tr>
+    <tr><td class="k">4. Solución</td><td>¿Qué se construye y cómo se comprueba?</td><td><code>02-solution.md</code></td></tr>
+    <tr><td class="k">5. Slices</td><td>¿Qué parte útil entregamos primero?</td><td><code>03-slices.md</code> e issues</td></tr>
+    <tr><td class="k">6. Change</td><td>¿Qué cambia ahora en el código?</td><td><code>openspec/changes/</code></td></tr>
+  </table>
+  <div class="callout mt">El agente ayuda en los seis pasos, pero <b>las respuestas las da una persona.</b></div>
+</section>
+
+<section class="slide" data-block="3">
+  <div class="kicker">Vocabulario</div>
+  <h2 class="t">Cómo lo llaman <b>en una empresa</b></h2>
+  <table class="t">
+    <tr><th style="width:21%">Término</th><th style="width:40%">Qué es</th><th>En nuestro ejemplo</th></tr>
+    <tr><td class="k">PRD</td><td>El problema y las decisiones tomadas</td><td>27 decisiones sobre los gastos de un equipo</td></tr>
+    <tr><td class="k">Épica</td><td>Un objetivo grande que agrupa trabajo</td><td>La primera versión del gestor de gastos</td></tr>
+    <tr><td class="k">Backlog</td><td>La lista ordenada de lo que falta</td><td>9 slices, del #8 al #16 en GitHub</td></tr>
+    <tr><td class="k">Ticket o historia</td><td>Algo útil que se puede entregar solo</td><td>Un slice: «Aprobar y rechazar gastos»</td></tr>
+    <tr><td class="k">Tarea técnica</td><td>Una parte del trabajo de un ticket</td><td>Un change, con su rama y su PR</td></tr>
+    <tr><td class="k">Deuda técnica</td><td>Algo que se deja a sabiendas para después</td><td>Una dependencia corregida a mano, con la nota de cuándo quitarla</td></tr>
+  </table>
+</section>
+
+<!-- ===================== 4 · DEL PROBLEMA AL PRD ===================== -->
+<section class="slide section" data-block="4">
+  <div class="num">04</div>
+  <h2>Del problema <b>al PRD</b></h2>
+  <div class="time">25 minutos</div>
+  <div class="sub">El agente pregunta y vosotros decidís.</div>
+</section>
+
+<section class="slide dark demo-slide" data-block="4">
+  <div class="kicker">Demo</div>
+  <h2 class="t">Demo · <b>del problema al PRD</b></h2>
+  <ol class="steps">
+    <li><b>El brief</b><span>38 líneas: qué duele en los gastos de un equipo pequeño</span></li>
+    <li><b>La entrevista, y votáis vosotros</b><span>El agente pregunta con /grill-me; la respuesta es la que gane a mano alzada</span></li>
+    <li><b>Vuestras decisiones y las nuestras</b><span>Abrimos el PRD real y comparamos, con lo que se descartó</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-block="4">
+  <div class="kicker">Votación</div>
+  <h2 class="t">Cuatro decisiones <b>que alguien tiene que tomar</b></h2>
+  <div class="grid g2 vote">
+    <div class="card"><h3>¿Hay que adjuntar la foto del ticket?</h3><p><b>A</b> Siempre<br><b>B</b> En la primera versión, no<br><b>C</b> Es opcional</p></div>
+    <div class="card"><h3>Llega un gasto de un mes ya cerrado</h3><p><b>A</b> Va al mes que esté abierto<br><b>B</b> Se reabre el mes<br><b>C</b> Se rechaza</p></div>
+    <div class="card"><h3>Te rechazan un gasto y tiene arreglo</h3><p><b>A</b> Lo corriges y vuelve a Pendiente<br><b>B</b> Apuntas uno nuevo</p></div>
+    <div class="card"><h3>¿Una responsable aprueba sus propios gastos?</h3><p><b>A</b> Sí, pero queda marcado<br><b>B</b> Solo si no hay nadie más<br><b>C</b> Nunca</p></div>
+  </div>
+</section>
+
+<!-- ===================== 5 · DEL PRD AL CÓDIGO ===================== -->
+<section class="slide section" data-block="5">
+  <div class="num">05</div>
+  <h2>Del PRD <b>al código</b></h2>
+  <div class="time">30 minutos</div>
+  <div class="sub">Cómo se convierte una decisión en una funcionalidad que se puede usar.</div>
+</section>
+
+<section class="slide" data-block="5">
+  <div class="kicker">OpenSpec</div>
+  <h2 class="t">Un change, <b>cuatro documentos</b></h2>
+  <div class="grid g4">
+    <div class="card"><h3>Por qué</h3><p>El problema, el alcance y lo que se deja fuera.</p><span class="file">proposal.md</span></div>
+    <div class="card"><h3>Qué</h3><p>El comportamiento, con ejemplos: «cuando Ana aprueba, entonces…».</p><span class="file">specs/</span></div>
+    <div class="card"><h3>Cómo</h3><p>Las decisiones técnicas y sus alternativas.</p><span class="file">design.md</span></div>
+    <div class="card"><h3>En qué orden</h3><p>Tareas pequeñas, con el test antes que el código.</p><span class="file">tasks.md</span></div>
+  </div>
+  <div class="flow mt2"><span class="h">propose</span><i>→</i><span class="h">apply</span><i>→</i><span class="h">verify</span><i>→</i><span class="gate">firma de una persona</span><i>→</i><span class="h">archive</span></div>
+  <div class="lead">El agente propone, programa y comprueba, y al final <em>una persona prueba el resultado y firma.</em></div>
+</section>
+
+<section class="slide dark demo-slide" data-block="5">
+  <div class="kicker">Demo</div>
+  <h2 class="t">Demo · <b>del PRD al código</b></h2>
+  <ol class="steps">
+    <li><b>Un change terminado, por dentro</b><span>«Aprobar y rechazar gastos»: los cuatro documentos y la firma</span></li>
+    <li><b>Lo que salió de ahí</b><span>La aplicación funcionando: Ana aprueba un gasto y rechaza otro con motivo</span></li>
+    <li><b>Uno nuevo, en directo</b><span>Pedimos los totales del mes y vemos qué pregunta el agente</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-block="5">
+  <div class="kicker">Seguimiento</div>
+  <h2 class="t">Qué falta por hacer, <b>sin preguntárselo a la IA</b></h2>
+  <table class="t">
+    <tr><th style="width:42%">Quiero saber…</th><th>Miro…</th></tr>
+    <tr><td class="k">Qué está empezado</td><td><code>openspec list</code></td></tr>
+    <tr><td class="k">Qué tareas quedan</td><td>Las casillas de <code>tasks.md</code></td></tr>
+    <tr><td class="k">Qué funcionalidades están cerradas</td><td>La tabla de <code>03-slices.md</code> y los issues de GitHub</td></tr>
+    <tr><td class="k">Qué hace ya la aplicación</td><td><code>openspec list --specs</code></td></tr>
+    <tr><td class="k">Qué ha cambiado</td><td><code>git log</code> y <code>git diff</code></td></tr>
+  </table>
+  <div class="callout mt">Si el estado del proyecto solo está en el chat, <b>se pierde al cerrar la sesión.</b></div>
+</section>
+
+<!-- ===================== 6 · LA RED ===================== -->
+<section class="slide section" data-block="6">
+  <div class="num">06</div>
+  <h2>La <b>red</b></h2>
+  <div class="time">10 minutos</div>
+  <div class="sub">Qué detecta los errores del agente.</div>
+</section>
+
+<section class="slide dark demo-slide" data-block="6">
+  <div class="kicker">Demo</div>
+  <h2 class="t">Demo · <b>la red</b></h2>
+  <ol class="steps">
+    <li><b>Un límite que no depende de la memoria</b><span>Pedimos al agente que lea .env, donde están las claves, y un hook lo bloquea</span></li>
+    <li><b>Un test que pasaba sin probar nada</b><span>Esperaba un error, y el error era que el programa aún no existía</span></li>
+    <li><b>La firma</b><span>La última casilla la marca una persona, después de probarlo</span></li>
+  </ol>
+</section>
+
+<!-- ===================== 7 · CIERRE ===================== -->
+<section class="slide section" data-block="7">
+  <div class="num">07</div>
+  <h2>Cierre <b>y preguntas</b></h2>
+  <div class="time">20 minutos</div>
+  <div class="sub">Qué os lleváis, y la pregunta del principio.</div>
+</section>
+
+<section class="slide" data-block="7">
+  <div class="kicker">Para el lunes</div>
+  <h2 class="t">Lo mismo, <b>en vuestros proyectos</b></h2>
+  <table class="t">
+    <tr><th style="width:30%"></th><th style="width:35%">Hoy, con Claude Code</th><th>Con OpenCode</th></tr>
+    <tr><td class="k">Instrucciones del proyecto</td><td><code>CLAUDE.md</code>, que apunta a <code>AGENTS.md</code></td><td><code>AGENTS.md</code></td></tr>
+    <tr><td class="k">Skills</td><td><code>.claude/skills/</code></td><td><code>.agents/skills/</code></td></tr>
+    <tr><td class="k">Pedir una propuesta</td><td colspan="2"><code>/openspec-propose</code> en los dos</td></tr>
+    <tr><td class="k">Límites</td><td>Hooks en <code>.claude/settings.json</code></td><td>Permisos en <code>opencode.jsonc</code></td></tr>
+  </table>
+  <div class="grid g2 mt">
+    <div class="card"><h3>Modelos gratuitos</h3><p>El catálogo cambia, y varios guardan lo que enviáis: ni claves, ni datos reales.</p></div>
+    <div class="card"><h3>Modelos pequeños</h3><p>Se pierden en cambios largos. Trabajad con changes pequeños.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-block="7">
+  <div class="kicker">El repositorio</div>
+  <h2 class="t">El repo es vuestro: <b>por dónde empezar</b></h2>
+  <ul class="b">
+    <li>El <code>README.md</code>, y el brief en <code>docs/initiatives/</code></li>
+    <li>El PRD: buscad una decisión con la que no estéis de acuerdo</li>
+    <li>Un change terminado, en <code>openspec/changes/archive/</code></li>
+    <li>El tag <code>harness-v1.1.0</code>: el punto de partida sin producto, para copiarlo en vuestro proyecto</li>
+    <li>Cinco slices pendientes, del #12 al #16, por si queréis practicar</li>
+  </ul>
+  <div class="callout mt2"><code>github.com/facusantillo/taller-sdd-monlau</code></div>
+</section>
+
+<section class="slide cover" data-block="7" data-foot=" ">
+  <h1 class="closing">Si el agente ya programa,<br><b>¿para qué sigue haciendo falta saber programar?</b></h1>
+  <div class="sub">A mano alzada, otra vez: ¿ha cambiado vuestra respuesta?</div>
+  <div class="bars path" aria-hidden="true"><span style="height:26%"><i>brief</i></span><span style="height:44%"><i>PRD</i></span><span style="height:62%"><i>solución</i></span><span style="height:80%"><i>slices</i></span><span style="height:100%"><i>código</i></span></div>
+  <div class="meta">Gracias · Facundo Santillo Alarcón · Monlau</div>
+</section>
+
+</div>
+<div id="progress"></div>
+<div id="blackout"></div>
+<div id="help">P presentador · F pantalla completa · B negro</div>
+<script src="../assets/deck.js"></script>
+</body>
+</html>
