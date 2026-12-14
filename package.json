@@ -42,7 +42,7 @@
   "devDependencies": {
     "@colbymchenry/codegraph": "1.6.7",
     "@fission-ai/openspec": "2.3.0",
-    "@playwright/mcp": "0.0.86",
+    "@playwright/mcp": "0.0.87",
     "lefthook": "2.3.1"
   },
   "overrides": {
